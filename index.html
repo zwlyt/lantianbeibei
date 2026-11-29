@@ -198,8 +198,8 @@ button{font-family:inherit}
 .empty b{display:block;font-size:15px;color:var(--ink);margin-bottom:6px;font-weight:600}
 .empty .btn{margin-top:18px}
 
-.libbar{display:flex;gap:10px;margin-bottom:14px}
-.libbar .btn{flex:1;min-height:44px;padding:10px 12px;font-size:14px}
+.libbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.libbar .btn{flex:1 1 0;min-width:96px;min-height:44px;padding:10px 12px;font-size:14px}
 .statrow{display:flex;gap:8px;margin-bottom:14px}
 .statrow > div{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
   display:flex;align-items:baseline;gap:7px}
@@ -294,6 +294,65 @@ button{font-family:inherit}
 .sheet-actions{display:flex;gap:10px;margin-top:6px}
 .sheet-actions .btn{flex:1}
 .tip{font-size:12px;color:var(--muted);line-height:1.65;margin:-4px 0 14px}
+
+/* ---------- 扫描录入 ---------- */
+.sheet.scan{max-height:92vh}
+.scan-pick{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #C9D8E9;border-radius:14px;
+  padding:22px 16px 18px;background:#F7FAFE;text-align:center;margin-bottom:12px}
+.scan-pick .ic{width:44px;height:44px;border-radius:12px;background:#E7F0FA;display:grid;place-items:center;color:var(--accent);
+  font-family:var(--serif);font-size:20px;letter-spacing:1px}
+.scan-pick b{font-size:15px;font-weight:600;margin-top:2px}
+.scan-pick span{font-size:12.5px;color:var(--muted);line-height:1.6}
+.scan-pick .row{display:flex;gap:9px;margin-top:12px;width:100%}
+.pickbtn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:10px;
+  font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.pickbtn.solid{background:var(--accent);border-color:var(--accent);color:#fff}
+.scan-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.scan-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.scan-thumb{position:relative;width:74px;height:74px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#F2F6FB}
+.scan-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.scan-thumb .x{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(20,30,45,.62);
+  color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer;font-family:inherit}
+.scan-prog{display:flex;align-items:center;gap:10px;padding:18px 4px;color:var(--muted);font-size:13.5px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid #D6E2F1;border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.scan-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.scan-bar .mini{border:0;background:none;color:var(--accent);font-size:12.5px;cursor:pointer;padding:4px 2px;font-family:inherit}
+.scan-list{border:1px solid var(--line);border-radius:12px;max-height:44vh;overflow:auto;background:#fff}
+.scan-list:empty{display:none}
+.scan-row{display:grid;grid-template-columns:20px minmax(0,1.05fr) 52px minmax(0,1.25fr) 24px;gap:6px;align-items:center;
+  padding:7px 9px;border-bottom:1px solid #EDF2F8}
+.scan-row:last-child{border-bottom:0}
+.scan-row.exist{background:#FCFAF4}
+.scan-row.phr input.en{font-style:italic;font-weight:600}
+.scan-row.phr .pos{color:#8A6B2E}
+.scan-row input[type=text]{width:100%;min-width:0;border:0;background:transparent;padding:4px 2px;font-size:13px;color:var(--ink);
+  font-family:inherit;border-radius:6px}
+.scan-row input[type=text]:focus{outline:none;background:#F2F7FD;box-shadow:inset 0 0 0 1px #CFE0F3}
+.scan-row input.en{font-family:var(--serif);font-size:14.5px;font-weight:600;letter-spacing:.2px}
+.scan-row input.pos{color:#5C6A80;font-family:var(--serif);font-size:12.5px;text-align:center}
+.scan-row .del{border:0;background:none;color:#A8B4C4;cursor:pointer;font-size:15px;padding:2px;font-family:inherit}
+.scan-row .del:hover{color:var(--wrong)}
+.scan-badge{display:inline-block;font-size:10px;line-height:1.4;padding:1px 5px;border-radius:5px;background:#EFF4FB;
+  color:#55708E;margin-left:4px;vertical-align:1px;letter-spacing:.4px}
+.scan-chat{margin-top:10px}
+.scan-log{max-height:96px;overflow:auto;font-size:12.5px;line-height:1.7;color:var(--muted);margin-bottom:6px}
+.scan-log b{color:var(--ink);font-weight:600}
+.scan-send{display:flex;gap:8px}
+.scan-send input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13.5px;
+  font-family:inherit;color:var(--ink);background:#FBFDFF}
+.scan-send input:focus{outline:none;border-color:#C4D3E8;background:#fff}
+.scan-send button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 14px;font-size:13px;
+  color:var(--ink);font-family:inherit;cursor:pointer;font-weight:500}
+.scan-send button:disabled{opacity:.55;cursor:default}
+@media (min-width:700px){ .sheet.scan{max-width:640px} }
+@media (max-width:520px){
+  .scan-row{grid-template-columns:18px minmax(0,1fr) 44px minmax(0,1.2fr) 20px;gap:4px;padding:6px 7px}
+  .scan-row input.en{font-size:13.5px}
+  .scan-row input.cn{font-size:12.5px}
+  .scan-list{max-height:42vh}
+}
+
 
 /* ---------- 提示条 ---------- */
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(6px);
@@ -1020,7 +1079,8 @@ button{font-family:inherit}
       '</div>' +
       '<div class="rail-card"><p class="rlabel">最近添加</p>' + recentHTML + '</div>' +
       '<div class="rail-card"><p class="rlabel">快捷</p><div class="rail-acts">' +
-        '<button class="btn" data-act="add">添加词条</button>' +
+        '<button class="btn" data-act="scan">扫描录入</button>' +
+        '<button class="btn ghost" data-act="add">添加词条</button>' +
         '<button class="btn ghost" data-act="batch">批量导入</button>' +
       '</div></div>';
 
@@ -1395,6 +1455,7 @@ button{font-family:inherit}
       '</div>' +
       '<div class="libbar">' +
         '<button class="btn" data-act="add">添加词条</button>' +
+        '<button class="btn" data-act="scan">扫描录入</button>' +
         '<button class="btn ghost" data-act="batch">批量导入</button>' +
       '</div>' +
       '<div id="lib-list">' + libListHTML() + '</div>';
@@ -1695,10 +1756,27 @@ button{font-family:inherit}
           '<button class="btn ghost" data-act="closeModal">关闭</button>' +
         '</div>' +
       '</div>';
+    } else if(S.modal.type === 'scan'){
+      html = scanSheetHTML();
     }
     ov.innerHTML = html;
     var first = ov.querySelector('#f-en') || ov.querySelector('#f-batch') || ov.querySelector('#f-json');
     if(first) setTimeout(function(){ try{ first.focus(); }catch(e){} }, 120);
+    if(S.modal.type === 'scan'){
+      var sf = ov.querySelector('#scanFile');
+      if(sf) sf.addEventListener('change', onScanFiles);
+      var sa = ov.querySelector('#scanAlbum');
+      if(sa) sa.addEventListener('change', onScanFiles);
+      var msg = ov.querySelector('#scanMsg');
+      if(msg) msg.addEventListener('keydown', function(ev){
+        if(ev.key !== 'Enter') return;
+        ev.preventDefault();
+        var sb = ov.querySelector('[data-act="scanSay"]');
+        if(sb && !sb.disabled) sb.click();
+      });
+      var lg = ov.querySelector('#scanLog');
+      if(lg) lg.scrollTop = lg.scrollHeight;
+    }
   }
 
   function mergeEntries(list){
@@ -1720,6 +1798,338 @@ button{font-family:inherit}
     });
     save();
     return { added: added, skipped: skipped };
+  }
+
+  /* =========================================================
+     6.6 图片扫描录入（方舟视觉直读 + 对话修正）
+     ========================================================= */
+  var SCAN_MAX_SIDE = 1500;
+  var SCAN_POS_OK = ['n.','v.','adj.','adv.','prep.','conj.','pron.','num.','phr.'];
+  var SCAN_CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  function scanPrompt(){
+    return '这是一页英语单词书，可能是旋转、斜拍或带阴影的。请提取三类词条：' +
+      '（1）行首加粗的大主词，后面跟音标和词性；' +
+      '（2）行首带「搭」小标记的搭配短语，例如 be able to do sth；' +
+      '（3）行首带「扩」标记的扩展词。' +
+      '不要「例」例句里的词，不要「联」「联想」「构词」解析里的词，不要页码、页眉和标题。' +
+      '旋转的图请先转正再读。同一个英文只出一条。' +
+      '严格输出 JSON 数组，每项四个字段 en、pos、cn、type；type 只能是 word 或 phrase；' +
+      '短语的 pos 写 phr.；pos 只能是 n. v. adj. adv. prep. conj. pron. num. phr. 之一；' +
+      'cn 只写中文释义，同义说法用 / 分隔，不要带词性前缀。不要输出任何其他文字。';
+  }
+  function scanChatPrompt(items, say){
+    return '你在帮一个中国学生整理从英语单词书照片上识别出来的词条清单。\n' +
+      '当前清单（JSON）：' + JSON.stringify(items.map(function(it){ return { en: it.en, pos: it.pos, cn: it.cn, type: it.type }; })) + '\n' +
+      '用户的修改要求：' + say + '\n' +
+      '按用户要求修改清单，没被要求改动的条目原样保留，不要凭空加书里没有的词。' +
+      '严格输出修改后的完整 JSON 数组，字段仍是 en、pos、cn、type，不要输出任何其他文字。';
+  }
+  function scanNormPos(p, type){
+    var raw = String(p || '').toLowerCase().replace(/\s+/g, '').trim();
+    raw = raw.replace(/^\((.*)\)$/, '$1');
+    var map = { n:'n.', noun:'n.', v:'v.', vt:'v.', vi:'v.', verb:'v.', adj:'adj.', a:'adj.', adv:'adv.', ad:'adv.',
+      prep:'prep.', conj:'conj.', pron:'pron.', num:'num.', phr:'phr.', phrase:'phr.', '搭配':'phr.' };
+    if(map[raw]) return map[raw];
+    if(SCAN_POS_OK.indexOf(raw) > -1) return raw;
+    var head = raw.split('/')[0];
+    if(map[head]) return map[head];
+    if(SCAN_POS_OK.indexOf(head) > -1) return head;
+    return type === 'phrase' ? 'phr.' : '';
+  }
+  function compressImg(file, cb){
+    var fr = new FileReader();
+    fr.onload = function(){
+      var im = new Image();
+      im.onload = function(){
+        var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+        var m = Math.max(w, h) || 1;
+        var r = m > SCAN_MAX_SIDE ? SCAN_MAX_SIDE / m : 1;
+        var cw = Math.max(1, Math.round(w * r)), ch = Math.max(1, Math.round(h * r));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, cw, ch);
+        cx.drawImage(im, 0, 0, cw, ch);
+        try{ cb(cv.toDataURL('image/jpeg', 0.82)); }
+        catch(e){ cb(null); }
+      };
+      im.onerror = function(){ cb(null); };
+      im.src = fr.result;
+    };
+    fr.onerror = function(){ cb(null); };
+    fr.readAsDataURL(file);
+  }
+  function parseScanList(txt){
+    var s = String(txt || '').replace(/```json|```/gi, '').trim();
+    var m = s.match(/\[[\s\S]*\]/);
+    if(!m) return null;
+    try{
+      var a = JSON.parse(m[0]);
+      return Array.isArray(a) ? a : null;
+    }catch(e){ return null; }
+  }
+  function scanItemsFrom(list){
+    var out = [];
+    (list || []).forEach(function(o){
+      if(!o || typeof o !== 'object') return;
+      var en = String(o.en == null ? '' : o.en).replace(/\s+/g, ' ').trim();
+      var cn = String(o.cn == null ? '' : o.cn).replace(/^[a-z]{1,6}\.\s*/i, '').trim();
+      if(!en || !cn) return;
+      var type = /phrase/i.test(String(o.type || '')) ? 'phrase' : (en.indexOf(' ') > -1 ? 'phrase' : 'word');
+      out.push({ en: en, pos: scanNormPos(o.pos, type), cn: cn, type: type, on: true });
+    });
+    return out;
+  }
+  function addScanItems(list){
+    var m = S.modal;
+    if(!m || !m.items) return;
+    (list || []).forEach(function(o){
+      var en = String(o.en == null ? '' : o.en).replace(/\s+/g, ' ').trim();
+      var cn = String(o.cn == null ? '' : o.cn).replace(/^[a-z]{1,6}\.\s*/i, '').trim();
+      if(!en || !cn) return;
+      var type = /phrase/i.test(String(o.type || '')) ? 'phrase' : (en.indexOf(' ') > -1 ? 'phrase' : 'word');
+      var pos = scanNormPos(o.pos, type);
+      var key = norm(en), hit = null;
+      for(var i = 0; i < m.items.length; i++){ if(norm(m.items[i].en) === key){ hit = m.items[i]; break; } }
+      if(hit){
+        if(norm(hit.cn).indexOf(norm(cn)) === -1){ hit.cn = hit.cn ? hit.cn + ' / ' + cn : cn; }
+        if(pos && hit.pos.indexOf(pos) === -1){ hit.pos = hit.pos ? hit.pos + '/' + pos : pos; }
+        if(type === 'phrase') hit.type = 'phrase';
+      }else{
+        m.items.push({ en: en, pos: pos, cn: cn, type: type, on: true });
+      }
+    });
+  }
+  function arkPost(body, ms, ok, err){
+    var done = false;
+    var timer = setTimeout(function(){ if(done) return; done = true; err('等待超时（' + Math.round(ms / 1000) + ' 秒），稍后再试'); }, ms);
+    fetch(ARK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + String(aiCfg().key).trim() },
+      body: JSON.stringify(body),
+      cache: 'no-store'
+    }).then(function(res){
+      return res.text().then(function(t){ return { c: res.status, t: t }; });
+    }).then(function(o){
+      if(done) return; done = true; clearTimeout(timer);
+      var j = null;
+      try{ j = JSON.parse(o.t); }catch(e){}
+      if(o.c === 200 && j && j.choices && j.choices[0] && j.choices[0].message){
+        ok(String(j.choices[0].message.content || ''));
+        return;
+      }
+      if(o.c === 401 || o.c === 403){ err('Key 不对或没权限'); return; }
+      if(o.c === 404){ err('模型 ID 不存在，核对设置里的 Model'); return; }
+      if(o.c === 429){ err('调用太频繁，等一会儿再试'); return; }
+      err('方舟报错 HTTP ' + o.c);
+    }).catch(function(){
+      if(done) return; done = true; clearTimeout(timer);
+      err('连不上方舟，检查网络或 Key');
+    });
+  }
+  function arkVision(dataUrl, prompt, ok, err){
+    if(!aiArk()){ err('扫描要用方舟直连：先到设置里切到「方舟直连」并填好 Key'); return; }
+    arkPost({
+      model: (aiCfg().model || 'doubao-seed-2-1-turbo-260628'),
+      messages: [{ role: 'user', content: [
+        { type: 'image_url', image_url: { url: dataUrl } },
+        { type: 'text', text: prompt }
+      ] }],
+      max_tokens: 1400,
+      thinking: { type: 'disabled' }
+    }, 70000, ok, err);
+  }
+  function arkAsk(prompt, ok, err){
+    if(!aiArk()){ err('扫描要用方舟直连：先到设置里切到「方舟直连」并填好 Key'); return; }
+    arkPost({
+      model: (aiCfg().model || 'doubao-seed-2-1-turbo-260628'),
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 1500,
+      temperature: 0.2,
+      thinking: { type: 'disabled' }
+    }, 60000, ok, err);
+  }
+
+  function openScan(){
+    if(!aiArk()){
+      S.modal = { type: 'scan', step: 'need', imgs: [], items: [], log: [], warn: '' };
+      renderModal();
+      return;
+    }
+    S.modal = { type: 'scan', step: 'pick', imgs: [], items: [], log: [], warn: '', busy: false, prog: '' };
+    renderModal();
+  }
+  function captureScanRows(){
+    var m = S.modal;
+    if(!m || m.type !== 'scan') return;
+    var rows = document.querySelectorAll('#scanList .scan-row');
+    if(!rows.length) return;
+    var out = [];
+    for(var i = 0; i < rows.length; i++){
+      var r = rows[i];
+      var en = String(r.querySelector('input.en').value || '').trim();
+      var pos = String(r.querySelector('input.pos').value || '').trim();
+      var cn = String(r.querySelector('input.cn').value || '').trim();
+      if(!en && !cn) continue;
+      out.push({
+        en: en, pos: pos, cn: cn,
+        type: r.getAttribute('data-type') === 'phrase' ? 'phrase' : 'word',
+        on: r.querySelector('input[type=checkbox]').checked
+      });
+    }
+    m.items = out;
+  }
+  function scanRowHTML(it, i){
+    var exist = store.entries.some(function(e){ return norm(e.en) === norm(it.en); });
+    var cls = 'scan-row' + (exist ? ' exist' : '') + (it.type === 'phrase' ? ' phr' : '');
+    return '<div class="' + cls + '" data-type="' + it.type + '"' + (exist ? ' title="词库里已经有这个词了"' : '') + '>' +
+      '<input type="checkbox"' + (it.on ? ' checked' : '') + ' data-i="' + i + '" data-act="scanToggle">' +
+      '<input class="en" type="text" data-f="en" value="' + esc(it.en) + '" autocapitalize="none" autocorrect="off" spellcheck="false">' +
+      '<input class="pos" type="text" data-f="pos" value="' + esc(it.pos) + '">' +
+      '<input class="cn" type="text" data-f="cn" value="' + esc(it.cn) + '">' +
+      '<button class="del" data-act="scanRowDel" data-i="' + i + '" title="删掉这条">×</button>' +
+      '</div>';
+  }
+  function scanSheetHTML(){
+    var m = S.modal;
+    var head = '<div class="sheet-head"><h2>扫描录入 · 单词书拍照</h2>' +
+      '<button class="icon" data-act="closeModal">' + SCAN_CLOSE + '</button></div>';
+
+    if(m.step === 'need'){
+      return '<div class="sheet scan">' + head +
+        '<p class="tip" style="margin-top:-6px">扫描要让方舟的视觉模型直接读图，得先在设置里切到「方舟直连」并填好 Key。填完回来再点一次扫描就行。</p>' +
+        '<div class="sheet-actions">' +
+          '<button class="btn ghost" data-act="closeModal">知道了</button>' +
+          '<button class="btn" data-act="tab" data-val="settings">去设置</button>' +
+        '</div></div>';
+    }
+    if(m.step === 'pick'){
+      var thumbs = m.imgs.map(function(im, i){
+        return '<div class="scan-thumb"><img src="' + im.url + '" alt=""><button class="x" data-act="scanRm" data-i="' + i + '">×</button></div>';
+      }).join('');
+      return '<div class="sheet scan">' + head +
+        '<div class="scan-pick">' +
+          '<div class="ic">Aa</div>' +
+          '<b>拍一页，或者从相册选</b>' +
+          '<span>一页一拍最准；一次可以选多张，识别会一张一张来</span>' +
+          '<div class="row">' +
+            '<label class="pickbtn solid" for="scanFile">拍照</label>' +
+            '<label class="pickbtn" for="scanAlbum">从相册选</label>' +
+          '</div>' +
+        '</div>' +
+        '<input class="scan-input" id="scanFile" type="file" accept="image/*" capture="environment">' +
+        '<input class="scan-input" id="scanAlbum" type="file" accept="image/*" multiple>' +
+        (m.imgs.length ? '<div class="scan-thumbs">' + thumbs + '</div>' : '') +
+        (m.warn ? '<p class="tip" style="color:#B4312A">' + esc(m.warn) + '</p>' : '') +
+        '<p class="tip">只认三类：加粗的大词条、行首带「搭」的短语、带「扩」的扩展词；例句和构词拆解会自动跳过。图片在你这台设备上压到 1500px 再发出去，不会存到网页里。</p>' +
+        '<div class="sheet-actions">' +
+          '<button class="btn ghost" data-act="closeModal">取消</button>' +
+          '<button class="btn" data-act="scanStart"' + (m.imgs.length ? '' : ' disabled') + '>开始识别' + (m.imgs.length ? '（' + m.imgs.length + ' 张）' : '') + '</button>' +
+        '</div></div>';
+    }
+    if(m.step === 'busy'){
+      return '<div class="sheet scan">' + head +
+        '<div class="scan-prog"><span class="spin"></span><span id="scanProg">' + esc(m.prog || '正在读图…') + '</span></div>' +
+        '<p class="tip">每张大概 5–10 秒。识别完会列成一页，可以逐条改，也能用底下那句话让 AI 帮你改。</p>' +
+      '</div>';
+    }
+
+    var onN = m.items.filter(function(x){ return x.on; }).length;
+    var rows = m.items.length
+      ? m.items.map(function(it, i){ return scanRowHTML(it, i); }).join('')
+      : '<div style="padding:22px 14px;text-align:center;color:var(--muted);font-size:13px">这张没读出词条，换张清楚点的再试</div>';
+    var log = m.log.slice(-4).map(function(x){
+      return '<div><b>' + (x.who === 'you' ? '你' : 'AI') + '：</b>' + esc(x.text) + '</div>';
+    }).join('');
+    return '<div class="sheet scan">' + head +
+      '<div class="scan-bar"><span>识别到 <b style="color:var(--ink)">' + m.items.length + '</b> 条 · 已勾选 ' + onN + ' 条</span>' +
+        '<button class="mini" data-act="scanAll">' + (onN === m.items.length ? '全不选' : '全选') + '</button></div>' +
+      '<div class="scan-list" id="scanList">' + rows + '</div>' +
+      (m.warn ? '<p class="tip" style="color:#B4312A;margin:8px 0 0">' + esc(m.warn) + '</p>' : '') +
+      '<div class="scan-chat"><div class="scan-log" id="scanLog">' + log + '</div>' +
+        '<div class="scan-send">' +
+          '<input id="scanMsg" type="text" placeholder="让 AI 帮你改：只留名词 / 第 3 条拆成两个词" autocomplete="off">' +
+          '<button data-act="scanSay"' + (m.chatBusy ? ' disabled' : '') + '>' + (m.chatBusy ? '改着…' : '发送') + '</button>' +
+        '</div></div>' +
+      '<div class="sheet-actions" style="margin-top:12px">' +
+        '<button class="btn ghost" data-act="scanBack">重选图片</button>' +
+        '<button class="btn" data-act="scanApply"' + (onN ? '' : ' disabled') + '>并入词库（' + onN + '）</button>' +
+      '</div></div>';
+  }
+
+
+  function onScanFiles(ev){
+    var files = ev.target && ev.target.files ? Array.prototype.slice.call(ev.target.files) : [];
+    if(!files.length) return;
+    try{ ev.target.value = ''; }catch(e){}
+    var m = S.modal;
+    if(!m || m.type !== 'scan') return;
+    if(files.length > 8) files = files.slice(0, 8);
+    var left = files.length, bad = 0;
+    files.forEach(function(f){
+      compressImg(f, function(url){
+        if(url) m.imgs.push({ url: url, name: f.name || '' });
+        else bad++;
+        left--;
+        if(left === 0){
+          m.warn = bad ? (bad + ' 张图片读不进来，换一张试试') : '';
+          renderModal();
+        }
+      });
+    });
+  }
+  function scanRun(){
+    var m = S.modal;
+    if(!m || !m.imgs.length) return;
+    m.step = 'busy'; m.items = []; m.log = []; m.warn = ''; m.prog = '正在读第 1 张…'; m.chatBusy = false;
+    renderModal();
+    var i = 0;
+    var next = function(){
+      if(i >= m.imgs.length){
+        m.step = 'review'; m.prog = '';
+        renderModal();
+        return;
+      }
+      m.prog = '正在读第 ' + (i + 1) + ' / ' + m.imgs.length + ' 张…';
+      var p = document.getElementById('scanProg');
+      if(p) p.textContent = m.prog;
+      arkVision(m.imgs[i].url, scanPrompt(), function(txt){
+        var arr = parseScanList(txt);
+        if(arr && arr.length) addScanItems(scanItemsFrom(arr));
+        else if(!m.warn) m.warn = '第 ' + (i + 1) + ' 张返回的格式没读懂，缺的可以手动补';
+        i++; next();
+      }, function(e){
+        m.warn = '第 ' + (i + 1) + ' 张没读出来：' + e;
+        i++; next();
+      });
+    };
+    setTimeout(next, 120);
+  }
+  function mergeScanToLib(list){
+    var added = 0, updated = 0, skipped = 0;
+    list.forEach(function(o){
+      var en = String(o.en || '').trim(), cn = String(o.cn || '').trim();
+      if(!en || !cn){ skipped++; return; }
+      var n = normalizeEntry({ zh: '', pos: [], senses: [{ pos: String(o.pos || ''), zh: cn }] });
+      var exist = null;
+      for(var i = 0; i < store.entries.length; i++){
+        if(norm(store.entries[i].en) === norm(en)){ exist = store.entries[i]; break; }
+      }
+      if(exist){
+        var dup = exist.senses.some(function(s){ return norm(s.zh) === norm(n.zh); });
+        if(dup){ skipped++; return; }
+        var mg = normalizeEntry({ zh: '', pos: [], senses: exist.senses.concat(n.senses) });
+        exist.senses = mg.senses; exist.zh = mg.zh; exist.pos = mg.pos;
+        updated++;
+      }else{
+        store.entries.push({ id: uid(), en: en, zh: n.zh, pos: n.pos, senses: n.senses,
+          r: 0, w: 0, streak: 0, lastWrong: false, added: Date.now() });
+        added++;
+      }
+    });
+    save();
+    return { added: added, updated: updated, skipped: skipped };
   }
 
   function splitLine(line){
@@ -2525,6 +2935,85 @@ button{font-family:inherit}
       case 'batch':
         S.modal = { type: 'batch' }; renderModal();
         break;
+      case 'scan':
+        openScan();
+        break;
+      case 'scanStart':
+        scanRun();
+        break;
+      case 'scanBack':
+        if(S.modal && S.modal.type === 'scan'){ captureScanRows(); S.modal.step = 'pick'; renderModal(); }
+        break;
+      case 'scanRm': {
+        var ri = parseInt(el.dataset.i, 10);
+        if(S.modal && S.modal.imgs && !isNaN(ri)) S.modal.imgs.splice(ri, 1);
+        renderModal();
+        break;
+      }
+      case 'scanToggle':
+        captureScanRows();
+        renderModal();
+        break;
+      case 'scanAll': {
+        captureScanRows();
+        var allOn = S.modal.items.every(function(x){ return x.on; });
+        S.modal.items.forEach(function(x){ x.on = !allOn; });
+        renderModal();
+        break;
+      }
+      case 'scanRowDel': {
+        var di = parseInt(el.dataset.i, 10);
+        captureScanRows();
+        if(!isNaN(di)) S.modal.items.splice(di, 1);
+        renderModal();
+        break;
+      }
+      case 'scanSay': {
+        var m = S.modal;
+        if(!m || m.type !== 'scan') break;
+        var inp = document.getElementById('scanMsg');
+        var say = String(inp ? inp.value : '').trim();
+        if(!say) break;
+        captureScanRows();
+        if(!m.items.length){ toast('先识别出词条，再让 AI 帮你改'); break; }
+        m.log.push({ who: 'you', text: say });
+        m.chatBusy = true;
+        renderModal();
+        arkAsk(scanChatPrompt(m.items, say), function(txt){
+          var arr = parseScanList(txt);
+          var keep = {};
+          m.items.forEach(function(it){ keep[norm(it.en)] = !!it.on; });
+          if(arr && arr.length){
+            var oldN = m.items.length;
+            m.items = scanItemsFrom(arr);
+            m.items.forEach(function(it){
+              it.on = keep[norm(it.en)] === undefined ? true : keep[norm(it.en)];
+            });
+            m.log.push({ who: 'ai', text: '改好了：' + oldN + ' 条 → ' + m.items.length + ' 条' });
+          }else{
+            m.log.push({ who: 'ai', text: '这句没听明白，清单没动' });
+          }
+          m.chatBusy = false;
+          renderModal();
+        }, function(e){
+          m.log.push({ who: 'ai', text: '没改成功：' + e });
+          m.chatBusy = false;
+          renderModal();
+        });
+        break;
+      }
+      case 'scanApply': {
+        var m2 = S.modal;
+        if(!m2 || m2.type !== 'scan') break;
+        captureScanRows();
+        var sel = m2.items.filter(function(x){ return x.on && x.en && x.cn; });
+        if(!sel.length){ toast('一条都没勾'); break; }
+        var res = mergeScanToLib(sel);
+        S.modal = null; render(); renderModal();
+        toast('新增 ' + res.added + ' 条' + (res.updated ? '，补充 ' + res.updated + ' 条' : '') +
+          (res.skipped ? '，跳过 ' + res.skipped + ' 条重复' : ''));
+        break;
+      }
       case 'closeModal':
         if(S.modal && S.modal.back){ S.modal = S.modal.back; renderModal(); }
         else { S.modal = null; renderModal(); }
