@@ -200,6 +200,21 @@ button{font-family:inherit}
 
 .libbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .libbar .btn{flex:1 1 0;min-width:96px;min-height:44px;padding:10px 12px;font-size:14px}
+
+/* ---------- 单元 ---------- */
+.unitchips{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 12px;scrollbar-width:none}
+.unitchips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-size:12.5px;
+  color:#4A5A70;cursor:pointer;white-space:nowrap;font-family:inherit;line-height:1.2}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip .n{font-family:var(--serif);opacity:.72;margin-left:5px}
+.chip.add{color:var(--accent);border-style:dashed}
+.unitsel{position:relative;margin:0 0 10px}
+.unitsel select{width:100%;appearance:none;-webkit-appearance:none;border:1.5px solid var(--line);border-radius:11px;
+  background:#fff;padding:11px 36px 11px 12px;font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer}
+.unitsel select:focus{outline:none;border-color:var(--accent)}
+.unitsel::after{content:'\25BE';position:absolute;right:13px;top:50%;transform:translateY(-50%);color:#8A98AC;pointer-events:none;font-size:12px}
+.tag.u{background:#EEF3FA;color:#4F6E93}
 .statrow{display:flex;gap:8px;margin-bottom:14px}
 .statrow > div{flex:1;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;
   display:flex;align-items:baseline;gap:7px}
@@ -335,8 +350,11 @@ button{font-family:inherit}
 .scan-row .del:hover{color:var(--wrong)}
 .scan-badge{display:inline-block;font-size:10px;line-height:1.4;padding:1px 5px;border-radius:5px;background:#EFF4FB;
   color:#55708E;margin-left:4px;vertical-align:1px;letter-spacing:.4px}
-.scan-chat{margin-top:10px}
-.scan-log{max-height:96px;overflow:auto;font-size:12.5px;line-height:1.7;color:var(--muted);margin-bottom:6px}
+.scan-unit{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.scan-uname{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:11px;padding:11px 12px;font-size:14px;
+  font-family:inherit;color:var(--ink);background:#fff}
+.scan-uname:focus{outline:none;border-color:var(--accent)}
+.scan-chat{margin-top:10px}.scan-log{max-height:96px;overflow:auto;font-size:12.5px;line-height:1.7;color:var(--muted);margin-bottom:6px}
 .scan-log b{color:var(--ink);font-weight:600}
 .scan-send{display:flex;gap:8px}
 .scan-send input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13.5px;
@@ -696,11 +714,15 @@ button{font-family:inherit}
       id: e.id || uid(),
       en: String(e.en || ''),
       zh: n.zh, pos: n.pos, senses: n.senses,
+      unit: String(e.unit || ''),
       r: e.r || 0, w: e.w || 0, streak: e.streak || 0,
       lastWrong: !!e.lastWrong,
       added: e.added || Date.now()
     };
   }).filter(function(e){ return e.en && e.zh; });
+  store.units = (Array.isArray(store.units) ? store.units : []).map(function(u){
+    return { id: String(u && u.id || uid()), name: String(u && u.name || '').trim(), created: (u && u.created) || Date.now() };
+  }).filter(function(u){ return !!u.name; });
   store.settings = Object.assign({ count: 0, hint: false }, store.settings || {});
   store.settings.city = String(store.settings.city || '');
   store.settings.ai = Object.assign({ mode: 'free', url: '', tok: '', model: '', key: '' }, store.settings.ai || {});
@@ -715,6 +737,55 @@ button{font-family:inherit}
   var tkInit = todayKey();
   if(store.hist[tkInit]){
     store.log = { date: tkInit, right: store.hist[tkInit].right || 0, wrong: store.hist[tkInit].wrong || 0 };
+  }
+
+  /* ---- 单元（把一部分词归成一组，单独练） ---- */
+  function unitList(){
+    return (store.units || []).slice().sort(function(a, b){ return (a.created || 0) - (b.created || 0); });
+  }
+  function unitById(id){
+    var us = store.units || [];
+    for(var i = 0; i < us.length; i++){ if(us[i].id === id) return us[i]; }
+    return null;
+  }
+  function unitName(id){ var u = unitById(id); return u ? u.name : ''; }
+  function unitCount(id){
+    if(!id) return store.entries.length;
+    if(id === '__none') return store.entries.filter(function(e){ return !e.unit; }).length;
+    return store.entries.filter(function(e){ return e.unit === id; }).length;
+  }
+  function unitFindByName(name){
+    var k = String(name || '').trim().toLowerCase();
+    var us = store.units || [];
+    for(var i = 0; i < us.length; i++){ if(us[i].name.toLowerCase() === k) return us[i]; }
+    return null;
+  }
+  function newUnit(name){
+    var nm = String(name || '').trim();
+    if(!nm) return '';
+    var hit = unitFindByName(nm);
+    if(hit) return hit.id;
+    var u = { id: uid(), name: nm, created: Date.now() };
+    store.units.push(u); save();
+    return u.id;
+  }
+  /* 练习/词库过滤用：全部单元 + 未归单元 + 各单元 */
+  function unitOptionsHTML(sel){
+    var out = '<option value="">全部单元</option>' +
+      '<option value="__none"' + (sel === '__none' ? ' selected' : '') + '>未归单元</option>';
+    unitList().forEach(function(u){
+      out += '<option value="' + u.id + '"' + (sel === u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>';
+    });
+    return out;
+  }
+  /* 录入时选归属用：不归单元 + 各单元 + 新建 */
+  function unitPickHTML(sel, allowNew){
+    var out = '<option value="">不归单元</option>';
+    unitList().forEach(function(u){
+      out += '<option value="' + u.id + '"' + (sel === u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>';
+    });
+    if(allowNew) out += '<option value="__new">＋ 新建一个单元</option>';
+    return out;
   }
 
   function save(){
@@ -773,6 +844,8 @@ button{font-family:inherit}
     tab: 'practice',
     mode: 'en2zh',      // en2zh | zh2en | spell
     scope: 'all',       // all | wrong | fresh
+    unit: '',           // '' = 全部单元 | '__none' | unitId
+    libUnit: '',        // 词库页筛选
     session: null,
     search: '',
     modal: null,        // {type:'editor', eid:null} | {type:'batch'} | {type:'json'} | {type:'read'}
@@ -783,6 +856,8 @@ button{font-family:inherit}
 
   function pool(){
     var list = store.entries.slice();
+    if(S.unit === '__none') list = list.filter(function(e){ return !e.unit; });
+    else if(S.unit) list = list.filter(function(e){ return e.unit === S.unit; });
     if(S.mode === 'pos') list = list.filter(function(e){ return e.pos && e.pos.length; });
     if(S.scope === 'wrong') list = list.filter(function(e){ return e.lastWrong; });
     else if(S.scope === 'fresh') list = list.filter(function(e){ return !e.r && !e.w; });
@@ -1124,7 +1199,13 @@ button{font-family:inherit}
         '<p class="hint">' + MODE_DESC[S.mode] + '</p>' +
         '<p class="eyebrow sp">练哪些词</p>' +
         '<div class="seg">' + segScope + '</div>' +
-        '<p class="hint">本轮可抽题词条：<b style="color:var(--ink)">' + p.length + '</b> 个 · ' + countTip + '</p>' +
+        (unitList().length
+          ? '<p class="eyebrow sp">练哪个单元</p>' +
+            '<div class="unitsel"><select id="unitSel" aria-label="选择单元">' + unitOptionsHTML(S.unit) + '</select></div>'
+          : '') +
+        '<p class="hint">本轮可抽题词条：<b style="color:var(--ink)">' + p.length + '</b> 个' +
+          (S.unit ? ' · ' + esc(S.unit === '__none' ? '未归单元' : unitName(S.unit)) : '') +
+          ' · ' + countTip + '</p>' +
         '<button class="btn wide" data-act="start"' + (p.length ? '' : ' disabled') + '>开始练习</button>' +
         emptyTip +
       '</div>';
@@ -1287,12 +1368,22 @@ button{font-family:inherit}
 
   function renderPractice(){
     var v = $('#view');
-    if(!S.session){ v.innerHTML = '<div class="pf top">' + setupHTML() + footHTML() + '</div>'; return; }
+    if(!S.session){ v.innerHTML = '<div class="pf top">' + setupHTML() + footHTML() + '</div>'; bindUnitSel(); return; }
     if(S.session.done){ v.innerHTML = '<div class="pf center">' + summaryHTML() + '</div>'; return; }
     var e = cur();
     if(!e){ S.session.done = true; v.innerHTML = '<div class="pf center">' + summaryHTML() + '</div>'; return; }
     v.innerHTML = '<div class="pf">' + questionHTML() + footHTML() + '</div>';
     if(S.mode === 'spell' && !S.session.checked) paintPreview();
+  }
+
+  function bindUnitSel(){
+    var sel = document.getElementById('unitSel');
+    if(!sel) return;
+    sel.addEventListener('change', function(){
+      S.unit = sel.value;
+      S.session = null;
+      render();
+    });
   }
 
   function paintPreview(){
@@ -1415,8 +1506,10 @@ button{font-family:inherit}
   function libListHTML(){
     var q = S.search.trim().toLowerCase();
     var list = store.entries.filter(function(e){
+      if(S.libUnit === '__none'){ if(e.unit) return false; }
+      else if(S.libUnit && e.unit !== S.libUnit) return false;
       if(!q) return true;
-      var hay = e.en + ' ' + e.zh + ' ' + (e.pos || []).map(posLabel).join(' ');
+      var hay = e.en + ' ' + e.zh + ' ' + (e.pos || []).map(posLabel).join(' ') + ' ' + unitName(e.unit);
       return hay.toLowerCase().indexOf(q) > -1;
     }).sort(function(a,b){ return (b.added||0) - (a.added||0); });
 
@@ -1425,10 +1518,11 @@ button{font-family:inherit}
         '<button class="btn" data-act="add" style="display:inline-flex;margin-top:18px">添加第一个词条</button></div>';
     }
     if(!list.length){
-      return '<div class="empty"><b>没找到</b>换个关键词试试</div>';
+      return '<div class="empty"><b>这个单元还没有词</b>换个单元，或者扫描时把这批词放进来</div>';
     }
     return '<div class="list">' + list.map(function(e){
       var tags = '';
+      if(e.unit) tags += '<span class="tag u">' + esc(unitName(e.unit) || '') + '</span>';
       if(e.lastWrong) tags += '<span class="tag w">错题</span>';
       else if(e.streak >= 2) tags += '<span class="tag s">连对 ' + e.streak + '</span>';
       return '<div class="row" data-act="edit" data-id="' + e.id + '" role="button" aria-label="编辑 ' + esc(e.en) + '">' +
@@ -1443,12 +1537,20 @@ button{font-family:inherit}
     var total = store.entries.length;
     var wrongN = store.entries.filter(function(e){ return e.lastWrong; }).length;
     var solid = store.entries.filter(function(e){ return e.streak >= 2; }).length;
+    var chip = function(val, label, n){
+      return '<button class="chip" data-act="libUnit" data-val="' + val + '" aria-pressed="' + (S.libUnit === val) + '">' +
+        esc(label) + '<span class="n">' + n + '</span></button>';
+    };
+    var chips = chip('', '全部', total) + chip('__none', '未归', unitCount('__none')) +
+      unitList().map(function(u){ return chip(u.id, u.name, unitCount(u.id)); }).join('') +
+      '<button class="chip add" data-act="unitNew">＋ 新建单元</button>';
     $('#view').innerHTML =
       '<div class="statrow">' +
         '<div><div class="num">' + total + '</div><div class="lab">词条</div></div>' +
         '<div><div class="num" style="color:var(--wrong)">' + wrongN + '</div><div class="lab">错题</div></div>' +
         '<div><div class="num" style="color:var(--accent)">' + solid + '</div><div class="lab">连对2次以上</div></div>' +
       '</div>' +
+      '<div class="unitchips">' + chips + '</div>' +
       '<div class="search">' +
         '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>' +
         '<input id="q" type="search" placeholder="搜索英文或中文" value="' + esc(S.search) + '">' +
@@ -1615,7 +1717,7 @@ button{font-family:inherit}
      ========================================================= */
   function openEditor(eid){
     var e = eid ? findEntry(eid) : null;
-    var ed = { en: e ? e.en : '', pos: [], zh: {} };
+    var ed = { en: e ? e.en : '', pos: [], zh: {}, unit: e ? String(e.unit || '') : String(S.libUnit && S.libUnit !== '__none' ? S.libUnit : '') };
     if(e){
       sensesOf(e).forEach(function(s){
         var k = s.pos || '_';
@@ -1650,6 +1752,8 @@ button{font-family:inherit}
     if(!ed) return;
     var en = $('#f-en');
     if(en) ed.en = en.value;
+    var un = $('#f-unit');
+    if(un) ed.unit = un.value;
     var areas = document.querySelectorAll('#editor-body textarea[data-pos]');
     for(var i=0;i<areas.length;i++){
       var k = areas[i].dataset.pos;
@@ -1679,6 +1783,8 @@ button{font-family:inherit}
         '<p class="tip" style="margin-top:10px">选了哪几个词性，下面就分几个框写意思。比如 train 选「名词 + 动词」。</p>' +
         '<div id="editor-body">' + editorBodyHTML(ed) + '</div>' +
         '<p class="tip">同一个框里多种说法用 / 隔开，如「火车/列车/队列」，答对任意一种都算对。</p>' +
+        '<p class="eyebrow sp">所属单元（可选）</p>' +
+        '<div class="unitsel"><select id="f-unit" aria-label="所属单元">' + unitPickHTML(ed.unit, false) + '</select></div>' +
         '<div class="sheet-actions">' +
           (isEdit ? '<button class="btn ghost danger" data-act="delEntry">删除</button>' +
                     '<button class="btn ghost" data-act="speakType">朗读</button>' : '') +
@@ -1756,17 +1862,38 @@ button{font-family:inherit}
           '<button class="btn ghost" data-act="closeModal">关闭</button>' +
         '</div>' +
       '</div>';
+    } else if(S.modal.type === 'unit'){
+      html = '<div class="sheet">' +
+        '<div class="sheet-head"><h2>新建单元</h2>' +
+          '<button class="icon" data-act="closeModal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '</div>' +
+        '<label class="fl"><b>单元名字</b>' +
+          '<input id="f-unitname" class="scan-uname" type="text" placeholder="Unit 1 / 第 1 课 / 高频动词" style="width:100%" autocomplete="off">' +
+        '</label>' +
+        '<p class="tip">建好之后，扫描识别完可以直接选中它，也可以把已有词条改到它下面。</p>' +
+        '<div class="sheet-actions">' +
+          '<button class="btn ghost" data-act="closeModal">取消</button>' +
+          '<button class="btn" data-act="doUnitNew">创建</button>' +
+        '</div></div>';
     } else if(S.modal.type === 'scan'){
       html = scanSheetHTML();
     }
     ov.innerHTML = html;
-    var first = ov.querySelector('#f-en') || ov.querySelector('#f-batch') || ov.querySelector('#f-json');
+    var first = ov.querySelector('#f-en') || ov.querySelector('#f-batch') || ov.querySelector('#f-json') || ov.querySelector('#f-unitname');
     if(first) setTimeout(function(){ try{ first.focus(); }catch(e){} }, 120);
     if(S.modal.type === 'scan'){
       var sf = ov.querySelector('#scanFile');
       if(sf) sf.addEventListener('change', onScanFiles);
       var sa = ov.querySelector('#scanAlbum');
       if(sa) sa.addEventListener('change', onScanFiles);
+      var us = ov.querySelector('#scanUnit');
+      if(us) us.addEventListener('change', function(){
+        var nm = ov.querySelector('#scanUnitName');
+        if(!nm) return;
+        var isNew = us.value === '__new';
+        nm.style.display = isNew ? '' : 'none';
+        if(isNew) setTimeout(function(){ try{ nm.focus(); }catch(e){} }, 60);
+      });
       var msg = ov.querySelector('#scanMsg');
       if(msg) msg.addEventListener('keydown', function(ev){
         if(ev.key !== 'Enter') return;
@@ -2047,6 +2174,11 @@ button{font-family:inherit}
         '<button class="mini" data-act="scanAll">' + (onN === m.items.length ? '全不选' : '全选') + '</button></div>' +
       '<div class="scan-list" id="scanList">' + rows + '</div>' +
       (m.warn ? '<p class="tip" style="color:#B4312A;margin:8px 0 0">' + esc(m.warn) + '</p>' : '') +
+      '<p class="eyebrow sp" style="margin:14px 0 8px">这批放进</p>' +
+      '<div class="scan-unit">' +
+        '<div class="unitsel" style="flex:1;margin:0"><select id="scanUnit" aria-label="这批词放进哪个单元">' + unitPickHTML(m.unit || '', true) + '</select></div>' +
+        '<input class="scan-uname" id="scanUnitName" type="text" placeholder="新单元名，如 Unit 1" style="display:none">' +
+      '</div>' +
       '<div class="scan-chat"><div class="scan-log" id="scanLog">' + log + '</div>' +
         '<div class="scan-send">' +
           '<input id="scanMsg" type="text" placeholder="让 AI 帮你改：只留名词 / 第 3 条拆成两个词" autocomplete="off">' +
@@ -2106,8 +2238,24 @@ button{font-family:inherit}
     };
     setTimeout(next, 120);
   }
-  function mergeScanToLib(list){
+  function zhKey(s){
+    return String(s || '').replace(/[\s，,、；;／/|·（）()\u3000]/g, '').replace(/[.。]+$/, '');
+  }
+  function zhSame(a, b){
+    var x = zhKey(a), y = zhKey(b);
+    if(!x || !y) return false;
+    if(x === y) return true;
+    if(x.length < 2 || y.length < 2) return false;
+    var lo = x.length <= y.length ? x : y, hi = x.length <= y.length ? y : x;
+    if(hi.indexOf(lo) < 0) return false;
+    return lo.length / hi.length >= 0.6;
+  }
+  function posTokens(p){
+    return String(p || '').split(/[\/,，、\s]+/).map(function(x){ return x.trim(); }).filter(function(x){ return !!x; });
+  }
+  function mergeScanToLib(list, unitId){
     var added = 0, updated = 0, skipped = 0;
+    var uid0 = String(unitId || '');
     list.forEach(function(o){
       var en = String(o.en || '').trim(), cn = String(o.cn || '').trim();
       if(!en || !cn){ skipped++; return; }
@@ -2117,13 +2265,23 @@ button{font-family:inherit}
         if(norm(store.entries[i].en) === norm(en)){ exist = store.entries[i]; break; }
       }
       if(exist){
-        var dup = exist.senses.some(function(s){ return norm(s.zh) === norm(n.zh); });
-        if(dup){ skipped++; return; }
-        var mg = normalizeEntry({ zh: '', pos: [], senses: exist.senses.concat(n.senses) });
+        if(uid0 && !exist.unit) exist.unit = uid0;
+        var fresh = [], posGrew = false;
+        n.senses.forEach(function(s){
+          var hit = exist.senses.filter(function(e){ return zhSame(e.zh, s.zh); })[0];
+          if(!hit){ fresh.push(s); return; }
+          var have = posTokens(hit.pos), extra = posTokens(s.pos).filter(function(t){ return have.indexOf(t) < 0; });
+          if(extra.length){ hit.pos = (have.concat(extra)).join('/'); posGrew = true; }
+        });
+        if(!fresh.length){
+          if(posGrew) updated++; else skipped++;
+          return;
+        }
+        var mg = normalizeEntry({ zh: '', pos: [], senses: exist.senses.concat(fresh) });
         exist.senses = mg.senses; exist.zh = mg.zh; exist.pos = mg.pos;
         updated++;
       }else{
-        store.entries.push({ id: uid(), en: en, zh: n.zh, pos: n.pos, senses: n.senses,
+        store.entries.push({ id: uid(), en: en, zh: n.zh, pos: n.pos, senses: n.senses, unit: uid0,
           r: 0, w: 0, streak: 0, lastWrong: false, added: Date.now() });
         added++;
       }
@@ -2935,6 +3093,23 @@ button{font-family:inherit}
       case 'batch':
         S.modal = { type: 'batch' }; renderModal();
         break;
+      case 'libUnit':
+        S.libUnit = val || '';
+        renderLibrary();
+        break;
+      case 'unitNew':
+        S.modal = { type: 'unit' }; renderModal();
+        break;
+      case 'doUnitNew': {
+        var eu = document.getElementById('f-unitname');
+        var nmU = String(eu ? eu.value : '').trim();
+        if(!nmU){ toast('先给单元起个名字'); break; }
+        var idU = newUnit(nmU);
+        S.libUnit = idU;
+        S.modal = null; render(); renderModal();
+        toast('建好了「' + unitName(idU) + '」');
+        break;
+      }
       case 'scan':
         openScan();
         break;
@@ -3008,10 +3183,21 @@ button{font-family:inherit}
         captureScanRows();
         var sel = m2.items.filter(function(x){ return x.on && x.en && x.cn; });
         if(!sel.length){ toast('一条都没勾'); break; }
-        var res = mergeScanToLib(sel);
+        var uSel = document.getElementById('scanUnit');
+        var uVal = uSel ? uSel.value : '';
+        var unitId = uVal;
+        if(uVal === '__new'){
+          var uName = document.getElementById('scanUnitName');
+          var nm = String(uName ? uName.value : '').trim();
+          if(!nm){ toast('先给新单元起个名字'); if(uName){ try{ uName.focus(); }catch(e){} } break; }
+          unitId = newUnit(nm);
+        }
+        m2.unit = unitId;
+        var res = mergeScanToLib(sel, unitId);
         S.modal = null; render(); renderModal();
         toast('新增 ' + res.added + ' 条' + (res.updated ? '，补充 ' + res.updated + ' 条' : '') +
-          (res.skipped ? '，跳过 ' + res.skipped + ' 条重复' : ''));
+          (res.skipped ? '，跳过 ' + res.skipped + ' 条重复' : '') +
+          (unitId ? ' · 已放进「' + unitName(unitId) + '」' : ''));
         break;
       }
       case 'closeModal':
@@ -3042,9 +3228,9 @@ button{font-family:inherit}
         var data = normalizeEntry({ en: en, zh: '', pos: [], senses: senses });
         if(S.modal.eid){
           var target = findEntry(S.modal.eid);
-          if(target){ target.en = en; target.zh = data.zh; target.pos = data.pos; target.senses = data.senses; }
+          if(target){ target.en = en; target.zh = data.zh; target.pos = data.pos; target.senses = data.senses; target.unit = String(ed.unit || ''); }
         } else {
-          store.entries.push({ id: uid(), en: en, zh: data.zh, pos: data.pos, senses: data.senses, r:0, w:0, streak:0, lastWrong:false, added: Date.now() });
+          store.entries.push({ id: uid(), en: en, zh: data.zh, pos: data.pos, senses: data.senses, unit: String(ed.unit || ''), r:0, w:0, streak:0, lastWrong:false, added: Date.now() });
         }
         save(); S.modal = null;
         render(); renderModal();
