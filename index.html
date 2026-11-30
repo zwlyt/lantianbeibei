@@ -201,6 +201,34 @@ button{font-family:inherit}
 .libbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .libbar .btn{flex:1 1 0;min-width:96px;min-height:44px;padding:10px 12px;font-size:14px}
 
+/* ---------- 整理模式（批量归类） ---------- */
+.libtools{display:flex;justify-content:flex-end;margin:2px 0 10px}
+.mini{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 11px;font-size:12.5px;
+  font-family:inherit;color:#4A5A70;cursor:pointer;white-space:nowrap;line-height:1.3;transition:.12s}
+.mini:active{background:#F4F8FD}
+.mini[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tidytop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.tidytop .cnt{color:var(--ink);white-space:nowrap}
+.tidytop .cnt b{font-family:var(--serif);font-size:15px;margin:0 1px}
+.tidytop .sepa{width:1px;height:18px;background:var(--line)}
+.pickbox{flex:none;width:19px;height:19px;border-radius:50%;border:1.6px solid #C6D2E1;background:#fff;position:relative;transition:.12s}
+.row[aria-checked="true"]{background:#F5F9FF}
+.row[aria-checked="true"] .pickbox{border-color:var(--accent);background:var(--accent)}
+.row[aria-checked="true"] .pickbox::after{content:'';position:absolute;left:5px;top:2px;width:4px;height:8px;
+  border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(40deg)}
+.tidybar{position:sticky;bottom:8px;z-index:20;margin:12px 0 2px;background:#fff;border:1px solid var(--line);
+  border-radius:14px;padding:11px 13px;display:flex;gap:9px;align-items:center;flex-wrap:wrap;
+  box-shadow:0 -6px 20px rgba(24,42,68,.09)}
+.tidybar .tn{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.tidybar .tn b{color:var(--ink);font-family:var(--serif);font-size:15px;margin:0 1px}
+.tidybar select{flex:1 1 128px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;
+  font-size:13.5px;font-family:inherit;color:var(--ink);background:#fff;cursor:pointer}
+.tidybar select:focus{outline:none;border-color:var(--accent)}
+.tidybar input{flex:1 1 128px;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;
+  font-size:13.5px;font-family:inherit;color:var(--ink)}
+.tidybar input:focus{outline:none;border-color:var(--accent)}
+.tidybar .btn{min-height:38px;padding:8px 15px;font-size:13.5px}
+
 /* ---------- 单元 ---------- */
 .unitchips{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 12px;scrollbar-width:none}
 .unitchips::-webkit-scrollbar{display:none}
@@ -846,6 +874,9 @@ button{font-family:inherit}
     scope: 'all',       // all | wrong | fresh
     unit: '',           // '' = 全部单元 | '__none' | unitId
     libUnit: '',        // 词库页筛选
+    tidy: false,        // 整理模式（批量归类）
+    pick: {},           // 整理模式下已勾选的词条 id
+    pickLast: '',       // Shift 连选的锚点
     session: null,
     search: '',
     modal: null,        // {type:'editor', eid:null} | {type:'batch'} | {type:'json'} | {type:'read'}
@@ -1503,28 +1534,45 @@ button{font-family:inherit}
   /* =========================================================
      6. 词库视图
      ========================================================= */
-  function libListHTML(){
+  function libListData(){
     var q = S.search.trim().toLowerCase();
-    var list = store.entries.filter(function(e){
+    return store.entries.filter(function(e){
       if(S.libUnit === '__none'){ if(e.unit) return false; }
       else if(S.libUnit && e.unit !== S.libUnit) return false;
       if(!q) return true;
       var hay = e.en + ' ' + e.zh + ' ' + (e.pos || []).map(posLabel).join(' ') + ' ' + unitName(e.unit);
       return hay.toLowerCase().indexOf(q) > -1;
     }).sort(function(a,b){ return (b.added||0) - (a.added||0); });
+  }
+  function pickIds(){
+    var out = [];
+    Object.keys(S.pick || {}).forEach(function(k){ if(S.pick[k]) out.push(k); });
+    return out;
+  }
+  function libListHTML(){
+    var list = libListData();
 
     if(!store.entries.length){
       return '<div class="empty"><b>词库是空的</b>加几个词就能开始练了' +
         '<button class="btn" data-act="add" style="display:inline-flex;margin-top:18px">添加第一个词条</button></div>';
     }
     if(!list.length){
-      return '<div class="empty"><b>这个单元还没有词</b>换个单元，或者扫描时把这批词放进来</div>';
+      return '<div class="empty"><b>' + (S.libUnit === '__none' ? '没有未归的词' : '这个单元还没有词') +
+        '</b>' + (S.libUnit === '__none' ? '都归好类了' : '换个单元，或者扫描时把这批词放进来') + '</div>';
     }
     return '<div class="list">' + list.map(function(e){
       var tags = '';
       if(e.unit) tags += '<span class="tag u">' + esc(unitName(e.unit) || '') + '</span>';
       if(e.lastWrong) tags += '<span class="tag w">错题</span>';
       else if(e.streak >= 2) tags += '<span class="tag s">连对 ' + e.streak + '</span>';
+      var on = S.tidy && !!S.pick[e.id];
+      if(S.tidy){
+        return '<div class="row" data-act="pick" data-id="' + e.id + '" role="checkbox" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="选择 ' + esc(e.en) + '">' +
+          '<span class="pickbox" aria-hidden="true"></span>' +
+          '<div class="row-main"><div class="row-en">' + esc(e.en) + '</div>' +
+          '<div class="row-zh">' + senseLinesHTML(e) + '</div></div>' +
+          '<div class="tags">' + tags + '</div></div>';
+      }
       return '<div class="row" data-act="edit" data-id="' + e.id + '" role="button" aria-label="编辑 ' + esc(e.en) + '">' +
         '<div class="row-main"><div class="row-en">' + esc(e.en) + '</div>' +
         '<div class="row-zh">' + senseLinesHTML(e) + '</div></div>' +
@@ -1544,6 +1592,29 @@ button{font-family:inherit}
     var chips = chip('', '全部', total) + chip('__none', '未归', unitCount('__none')) +
       unitList().map(function(u){ return chip(u.id, u.name, unitCount(u.id)); }).join('') +
       '<button class="chip add" data-act="unitNew">＋ 新建单元</button>';
+    var curU = (S.libUnit && S.libUnit !== '__none') ? unitById(S.libUnit) : null;
+    var tidyTop = '';
+    if(S.tidy){
+      var nPick = pickIds().length;
+      tidyTop = '<div class="tidytop">' +
+        '<span class="cnt">已选 <b>' + nPick + '</b> 个</span>' +
+        '<button class="mini" data-act="tidyAll">全选本屏 ' + libListData().length + '</button>' +
+        '<button class="mini" data-act="tidyInv">反选</button>' +
+        '<button class="mini" data-act="tidyClear">清空</button>' +
+        (curU ? '<span class="sepa"></span><button class="mini" data-act="unitRename">重命名「' + esc(curU.name) + '」</button>' +
+                '<button class="mini" data-act="unitDel">删除单元</button>' : '') +
+      '</div>';
+    }
+    var tidyBar = '';
+    if(S.tidy){
+      tidyBar = '<div class="tidybar">' +
+        '<span class="tn">选好后归到</span>' +
+        '<select id="tidyUnit">' + unitPickHTML('', true) + '</select>' +
+        '<input id="tidyUnitName" type="text" placeholder="新单元名字" style="display:none" autocomplete="off">' +
+        '<button class="btn" data-act="tidyApply">归进去</button>' +
+        '<button class="btn ghost" data-act="tidyOut">移出单元</button>' +
+      '</div>';
+    }
     $('#view').innerHTML =
       '<div class="statrow">' +
         '<div><div class="num">' + total + '</div><div class="lab">词条</div></div>' +
@@ -1560,7 +1631,13 @@ button{font-family:inherit}
         '<button class="btn" data-act="scan">扫描录入</button>' +
         '<button class="btn ghost" data-act="batch">批量导入</button>' +
       '</div>' +
-      '<div id="lib-list">' + libListHTML() + '</div>';
+      '<div class="libtools">' +
+        '<button class="mini" data-act="tidy" aria-pressed="' + (S.tidy ? 'true' : 'false') + '">' +
+          (S.tidy ? '退出整理' : '整理归类') + '</button>' +
+      '</div>' +
+      tidyTop +
+      '<div id="lib-list">' + libListHTML() + '</div>' +
+      tidyBar;
     var q = $('#q');
     if(q){
       q.addEventListener('input', function(){
@@ -1568,6 +1645,14 @@ button{font-family:inherit}
         $('#lib-list').innerHTML = libListHTML();
       });
     }
+    var tu = $('#tidyUnit');
+    if(tu) tu.addEventListener('change', function(){
+      var ni = $('#tidyUnitName');
+      if(!ni) return;
+      var isNew = tu.value === '__new';
+      ni.style.display = isNew ? '' : 'none';
+      if(isNew) setTimeout(function(){ try{ ni.focus(); }catch(e){} }, 60);
+    });
   }
 
   /* =========================================================
@@ -1875,11 +1960,37 @@ button{font-family:inherit}
           '<button class="btn ghost" data-act="closeModal">取消</button>' +
           '<button class="btn" data-act="doUnitNew">创建</button>' +
         '</div></div>';
+    } else if(S.modal.type === 'unitEdit'){
+      var eu0 = unitById(S.modal.uid);
+      html = '<div class="sheet">' +
+        '<div class="sheet-head"><h2>重命名单元</h2>' +
+          '<button class="icon" data-act="closeModal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '</div>' +
+        '<label class="fl"><b>单元名字</b>' +
+          '<input id="f-unitname2" class="scan-uname" type="text" value="' + esc(eu0 ? eu0.name : '') + '" style="width:100%" autocomplete="off">' +
+        '</label>' +
+        '<p class="tip">改名只影响显示，词条归属不变。</p>' +
+        '<div class="sheet-actions">' +
+          '<button class="btn ghost" data-act="closeModal">取消</button>' +
+          '<button class="btn" data-act="doUnitRename">保存</button>' +
+        '</div></div>';
+    } else if(S.modal.type === 'unitDel'){
+      var du0 = unitById(S.modal.uid);
+      html = '<div class="sheet">' +
+        '<div class="sheet-head"><h2>删除单元</h2>' +
+          '<button class="icon" data-act="closeModal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '</div>' +
+        '<p class="tip">「' + esc(du0 ? du0.name : '') + '」里的 ' + (du0 ? unitCount(du0.id) : 0) +
+          ' 个词会回到未归单元，词条本身不会删。</p>' +
+        '<div class="sheet-actions">' +
+          '<button class="btn ghost" data-act="closeModal">取消</button>' +
+          '<button class="btn" data-act="doUnitDel" style="background:var(--wrong);border-color:var(--wrong)">删除单元</button>' +
+        '</div></div>';
     } else if(S.modal.type === 'scan'){
       html = scanSheetHTML();
     }
     ov.innerHTML = html;
-    var first = ov.querySelector('#f-en') || ov.querySelector('#f-batch') || ov.querySelector('#f-json') || ov.querySelector('#f-unitname');
+    var first = ov.querySelector('#f-en') || ov.querySelector('#f-batch') || ov.querySelector('#f-json') || ov.querySelector('#f-unitname') || ov.querySelector('#f-unitname2');
     if(first) setTimeout(function(){ try{ first.focus(); }catch(e){} }, 120);
     if(S.modal.type === 'scan'){
       var sf = ov.querySelector('#scanFile');
@@ -2911,6 +3022,7 @@ button{font-family:inherit}
     switch(act){
       case 'tab':
         S.tab = val; S.session = null; S.modal = null;
+        if(val !== 'library'){ S.tidy = false; S.pick = {}; S.pickLast = ''; }
         render(); renderModal(); window.scrollTo(0, 0);
         break;
 
@@ -3095,11 +3207,116 @@ button{font-family:inherit}
         break;
       case 'libUnit':
         S.libUnit = val || '';
+        if(S.tidy){ S.pick = {}; S.pickLast = ''; }
         renderLibrary();
         break;
       case 'unitNew':
         S.modal = { type: 'unit' }; renderModal();
         break;
+      /* ---- 整理模式 ---- */
+      case 'tidy':
+        S.tidy = !S.tidy; S.pick = {}; S.pickLast = '';
+        renderLibrary();
+        break;
+      case 'tidyAll':
+        libListData().forEach(function(x){ S.pick[x.id] = true; });
+        S.pickLast = '';
+        renderLibrary();
+        break;
+      case 'tidyInv':
+        libListData().forEach(function(x){
+          if(S.pick[x.id]) delete S.pick[x.id]; else S.pick[x.id] = true;
+        });
+        S.pickLast = '';
+        renderLibrary();
+        break;
+      case 'tidyClear':
+        S.pick = {}; S.pickLast = '';
+        renderLibrary();
+        break;
+      case 'pick': {
+        var order = libListData().map(function(x){ return x.id; });
+        var at = order.indexOf(id);
+        if(ev.shiftKey && S.pickLast){
+          var from = order.indexOf(S.pickLast);
+          if(from > -1 && at > -1){
+            var lo = Math.min(from, at), hi = Math.max(from, at);
+            for(var pi = lo; pi <= hi; pi++) S.pick[order[pi]] = true;
+            renderLibrary();
+            break;
+          }
+        }
+        if(S.pick[id]) delete S.pick[id]; else S.pick[id] = true;
+        S.pickLast = id;
+        renderLibrary();
+        break;
+      }
+      case 'tidyApply': {
+        var pids = pickIds();
+        if(!pids.length){ toast('先勾选几个词'); break; }
+        var selT = document.getElementById('tidyUnit');
+        var unitV = selT ? selT.value : '';
+        if(unitV === '__new'){
+          var newInp = document.getElementById('tidyUnitName');
+          var newNm = String(newInp ? newInp.value : '').trim();
+          if(!newNm){ toast('给新单元起个名字'); break; }
+          unitV = newUnit(newNm);
+        }
+        var moved = 0;
+        pids.forEach(function(x){
+          var e = findEntry(x);
+          if(e){ e.unit = unitV; moved++; }
+        });
+        save();
+        S.pick = {}; S.pickLast = ''; S.tidy = false;
+        if(unitV) S.libUnit = unitV;
+        render();
+        toast(unitV ? ('已把 ' + moved + ' 个词放进「' + unitName(unitV) + '」') : ('已把 ' + moved + ' 个词移出单元'));
+        break;
+      }
+      case 'tidyOut': {
+        var oids = pickIds();
+        if(!oids.length){ toast('先勾选几个词'); break; }
+        oids.forEach(function(x){ var e = findEntry(x); if(e) e.unit = ''; });
+        save();
+        S.pick = {}; S.pickLast = ''; S.tidy = false;
+        render();
+        toast('已把 ' + oids.length + ' 个词移出单元');
+        break;
+      }
+      case 'unitRename':
+        S.modal = { type: 'unitEdit', uid: S.libUnit }; renderModal();
+        break;
+      case 'doUnitRename': {
+        var reInp = document.getElementById('f-unitname2');
+        var reNm = String(reInp ? reInp.value : '').trim();
+        if(!reNm){ toast('名字不能空着'); break; }
+        var target = unitById(S.modal && S.modal.uid);
+        if(!target){ toast('这个单元已经不在了'); break; }
+        var same = unitFindByName(reNm);
+        if(same && same.id !== target.id){ toast('已经有叫这个名字的单元了'); break; }
+        target.name = reNm;
+        save();
+        S.modal = null; render(); renderModal();
+        toast('改好了「' + reNm + '」');
+        break;
+      }
+      case 'unitDel':
+        S.modal = { type: 'unitDel', uid: S.libUnit }; renderModal();
+        break;
+      case 'doUnitDel': {
+        var delU = unitById(S.modal && S.modal.uid);
+        if(!delU){ S.modal = null; render(); break; }
+        var backN = 0;
+        store.entries.forEach(function(e){ if(e.unit === delU.id){ e.unit = ''; backN++; } });
+        store.units = (store.units || []).filter(function(u){ return u.id !== delU.id; });
+        if(S.libUnit === delU.id) S.libUnit = '';
+        S.pick = {}; S.pickLast = '';
+        save();
+        S.modal = null; render(); renderModal();
+        toast('删了「' + delU.name + '」，' + backN + ' 个词回到未归');
+        break;
+      }
       case 'doUnitNew': {
         var eu = document.getElementById('f-unitname');
         var nmU = String(eu ? eu.value : '').trim();
