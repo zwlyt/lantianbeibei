@@ -1378,18 +1378,18 @@ button{font-family:inherit}
           '<button class="btn ghost" data-act="giveup">不会，看答案</button>' +
           '<button class="btn" data-act="check">检查</button>' +
           '</div>' +
-          '<p class="sp-tip">回车键 = 检查 · 答完按空格进入下一题</p>';
+          '<p class="sp-tip">回车 = 检查 · 检查完再按回车进入下一题</p>';
       }
     } else if(s.ok){
-      actions = '<div class="actions"><button class="btn" data-act="next">' + (i+1 >= n ? '看结果（空格）' : '下一个（空格）') + '</button>' +
+      actions = '<div class="actions"><button class="btn" data-act="next">' + (i+1 >= n ? '看结果（回车）' : '下一个（回车）') + '</button>' +
         '<button class="btn ghost" data-act="speak">朗读</button></div>' +
-        '<p class="sp-tip">按空格键继续</p>';
+        '<p class="sp-tip">按回车键继续</p>';
     } else {
       actions = '<div class="actions">' +
         '<button class="btn ghost" data-act="override">其实算我对</button>' +
-        '<button class="btn" data-act="next">' + (i+1 >= n ? '看结果（空格）' : '下一个（空格）') + '</button>' +
+        '<button class="btn" data-act="next">' + (i+1 >= n ? '看结果（回车）' : '下一个（回车）') + '</button>' +
         '</div>' +
-        '<p class="sp-tip">看完答案，按空格键继续</p>';
+        '<p class="sp-tip">看完答案，按回车键继续</p>';
     }
 
     return '<div class="prog"><i style="width:' + pct + '%"></i></div>' +
@@ -1496,7 +1496,7 @@ button{font-family:inherit}
     if(!s) return;
     s.i++; s.input = ''; s.inputs = null; s.checked = false; s.ok = false; s.qseed = Math.random();
     if(s.i >= s.ids.length){ s.done = true; }
-    else { s.focusAns = true; }
+    else { S.focusAns = true; }
     render();
     window.scrollTo(0, 0);
   }
@@ -1517,8 +1517,18 @@ button{font-family:inherit}
   function focusAns(){
     if(!S.focusAns) return;
     S.focusAns = false;
+    /* 触屏设备不自动聚焦，避免每题弹键盘挡住题目 */
+    try{ if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return; }catch(e){}
     var el = $('#ans');
-    if(el && !el.disabled){ try{ el.focus(); }catch(e){} }
+    if(el && !el.disabled){
+      try{
+        el.focus();
+        var v = el.value || '';
+        if(el.setSelectionRange && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')){
+          el.setSelectionRange(v.length, v.length);
+        }
+      }catch(e){}
+    }
   }
 
   function speak(text){
@@ -3626,25 +3636,33 @@ button{font-family:inherit}
     }
   });
 
-  /* 回车：检查 / 下一个；空格：进入下一题 */
+  /* 回车：检查 / 下一题；空格：只用于输入，不再跳题 */
   document.addEventListener('keydown', function(ev){
     if(ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var t = ev.target;
-    var inAnswer = t && t.classList && t.classList.contains('answer');
+    var inAnswer = t && t.classList && (t.classList.contains('answer') || (t.getAttribute && t.getAttribute('data-si')));
+    var inField = t && t.tagName && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
 
     if(ev.key === ' ' || ev.key === 'Spacebar' || ev.code === 'Space'){
-      if(inAnswer && !t.disabled) return;                 /* 答题中，空格就是空格 */
+      /* 单词书里常有带空格的短语，输入框里空格就是空格 */
+      if(inField) return;
+      /* 判题后空格不再翻页，避免手快跳题；统一用回车推进 */
       if(S.session && S.session.checked && !S.session.done && S.tab === 'practice'){
         ev.preventDefault();
-        nextQuestion();
       }
       return;
     }
 
     if(ev.key !== 'Enter' || ev.shiftKey) return;
-    if(inAnswer && S.session){
-      ev.preventDefault();
-      if(!S.session.checked) doCheck(false); else nextQuestion();
+    if(!S.session || S.session.done || S.tab !== 'practice') return;
+    /* 不要在按钮上抢回车（按钮自己有默认行为） */
+    var inButton = t && t.tagName === 'BUTTON';
+    if(inButton) return;
+    ev.preventDefault();
+    if(!S.session.checked){
+      if(inAnswer || !inField) doCheck(false);
+    }else{
+      nextQuestion();
     }
   });
 
