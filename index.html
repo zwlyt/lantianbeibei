@@ -853,16 +853,57 @@ button{font-family:inherit}
       .replace(/[.,!?;:'"`~()\[\]{}\u2018\u2019\u201c\u201d\u3001\u3002\uff0c\uff01\uff1f\uff1b\uff1a\uff08\uff09\u3010\u3011\u2014\u2013\u2026]/g,'')
       .replace(/[\s\u00a0]/g,'');
   }
-  function alts(field){
-    return String(field || '').split(/[\/\uff0f;\uff1b]/).map(norm).filter(Boolean);
+  /* 常见繁体字 → 简体（只覆盖背单词里高频的字，够用且不增体积） */
+  var T2S = {'準':'准','確':'确','誤':'误','義':'义','詞':'词','語':'语','學':'学','習':'习','練':'练','題':'题','單':'单','書':'书','寫':'写','讀':'读','說':'说','話':'话','問':'问','聽':'听','見':'见','覺':'觉','現':'现','實':'实','際':'际','應':'应','該':'该','當':'当','為':'为','這':'这','個':'个','們':'们','來':'来','時':'时','間':'间','開':'开','關':'关','長':'长','發':'发','車':'车','馬':'马','鳥':'鸟','魚':'鱼','龍':'龙','體':'体','麵':'面','飯':'饭','錢':'钱','買':'买','賣':'卖','價':'价','貴':'贵','給':'给','帶':'带','讓':'让','對':'对','錯':'错','難':'难','歡':'欢','樂':'乐','愛':'爱','親':'亲','國':'国','節':'节','氣':'气','環':'环','衛':'卫','醫':'医','藥':'药','術':'术','機':'机','會':'会','計':'计','樣':'样','種':'种','類':'类','總':'总','結':'结','構':'构','組':'组','織':'织','級':'级','則':'则','規':'规','製':'制','質':'质','權':'权','責':'责','證':'证','據':'据','論':'论','談':'谈','議':'议','紀':'纪','錄':'录','檔':'档','載':'载','運':'运','動':'动','靜':'静','壓':'压','擴':'扩','張':'张','縮':'缩','轉':'转','換':'换','變':'变','適':'适','選':'选','擇':'择','認':'认','識':'识','別':'别','記':'记','憶':'忆','預':'预','試':'试','驗':'验','夠':'够','處':'处','將':'将','與':'与','於':'于','並':'并','後':'后','線':'线','網':'网','點':'点','數':'数','圖':'图','邊':'边','裡':'里','廣':'广','庫':'库','頁':'页','筆':'笔','紙':'纸','講':'讲','課':'课','師':'师','員':'员','區':'区','陽':'阳','陰':'阴','雲':'云','風':'风','聲':'声','響':'响','燈':'灯','電':'电','鐘':'钟','傳':'传','統':'统','顯':'显','驚':'惊','險':'险','擔':'担','憂':'忧','慮':'虑','慶':'庆','雜':'杂','亂':'乱','髒':'脏','淨':'净'};
+  function ts(s){
+    return String(s == null ? '' : s).replace(/[\u4e00-\u9fff]/g, function(c){ return T2S[c] || c; });
   }
+
+  /* 把一句话拆成若干"可接受的说法"：/ ； ， 、 空格都算分隔，并去掉尾部的「的/地/得/了」 */
+  var SPLIT_RE = /[\/\uff0f;\uff1b,\uff0c\u3001|\uff5c\s\u00a0]+/;
+  function pieces(raw){
+    var t = ts(String(raw == null ? '' : raw));
+    var arr = t.split(SPLIT_RE);
+    arr.push(t);
+    var out = [], seen = {};
+    function add(p){
+      p = norm(p);
+      if(!p || seen[p]) return;
+      seen[p] = 1;
+      out.push(p);
+    }
+    arr.forEach(function(x){
+      add(x);
+      add(String(x).replace(/[的地得了]$/, ''));
+    });
+    return out;
+  }
+  function cjkStr(s){ return !!s && /^[\u4e00-\u9fa5]+$/.test(s); }
+  function negFlag(s){ return /[不没無无未別别非]/.test(s); }
+
+  /* 判对：完全相同 → 去掉「的」后相同 → 纯中文近义列举的小幅包含（差值≤2 字） */
   function isMatch(input, field){
-    var raw = String(input || '');
-    var v = norm(raw);
-    if(!v) return false;
-    if(alts(field).indexOf(v) > -1) return true;
-    var stripped = norm(extractPos(raw, []).text);
-    return stripped ? alts(field).indexOf(stripped) > -1 : false;
+    var cs = pieces(input), as = pieces(field), i, j;
+    if(!cs.length || !as.length) return false;
+    for(i=0;i<cs.length;i++){
+      for(j=0;j<as.length;j++){ if(cs[i] === as[j]) return true; }
+    }
+    var alt = pieces(extractPos(String(input == null ? '' : input), []).text);
+    for(i=0;i<alt.length;i++){
+      for(j=0;j<as.length;j++){ if(alt[i] === as[j]) return true; }
+    }
+    for(i=0;i<cs.length;i++){
+      if(!cjkStr(cs[i]) || cs[i].length < 2) continue;
+      for(j=0;j<as.length;j++){
+        if(!cjkStr(as[j]) || as[j].length < 2) continue;
+        var d = as[j].length - cs[i].length;
+        if(d > 2 || d < -2) continue;
+        if(as[j].indexOf(cs[i]) === -1 && cs[i].indexOf(as[j]) === -1) continue;
+        if(negFlag(cs[i]) !== negFlag(as[j])) continue;
+        return true;
+      }
+    }
+    return false;
   }
 
   /* =========================================================
@@ -1310,8 +1351,9 @@ button{font-family:inherit}
         extra += '<p class="hint" style="margin-top:4px">这个词有 ' + ms.length + ' 个词性，每层意思分开填</p>';
         inputBlock = senseInputsHTML(e, s);
       } else {
-        inputBlock = '<textarea class="answer" id="ans" rows="2" placeholder="写下中文意思" autocomplete="off" autocapitalize="none" spellcheck="false"' +
-          (s.checked ? ' disabled' : '') + '>' + esc(s.input) + '</textarea>';
+        inputBlock = '<textarea class="answer" id="ans" rows="2" placeholder="写下中文意思，多个用「，」分隔" autocomplete="off" autocapitalize="none" spellcheck="false"' +
+          (s.checked ? ' disabled' : '') + '>' + esc(s.input) + '</textarea>' +
+          '<p class="hint" style="margin-top:6px">写对其中一个意思就算对；「的/地」不影响判定</p>';
       }
     } else if(S.mode === 'zh2en'){
       head = zhHeadHTML(e);
