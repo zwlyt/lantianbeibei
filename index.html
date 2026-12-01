@@ -497,6 +497,52 @@ button{font-family:inherit}
   .rail-acts .btn{min-height:42px;padding:9px 14px;font-size:13.5px}
   .rail-acts .btn.ghost{background:#fff}
 }
+
+/* ====== 语法练习 ====== */
+.g-hero h2{margin:0 0 6px;font-family:var(--kai);font-weight:400;font-size:24px;letter-spacing:1px}
+.g-hero p{margin:0;color:var(--muted);font-size:13.5px}
+.g-modes{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.g-mode{border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 16px;text-align:left;cursor:pointer;min-width:210px;flex:1 1 210px}
+.g-mode b{display:block;font-size:14.5px;color:var(--ink)}
+.g-mode span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.g-mode[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--soft) inset}
+.g-mode[disabled]{opacity:.55;cursor:not-allowed}
+.g-count{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:18px}
+.g-count .lb{font-size:12.5px;color:var(--muted);margin-right:2px}
+.g-count button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 15px;font-size:13px;color:var(--muted);cursor:pointer}
+.g-count button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.g-prog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.g-prog .track{flex:1;height:6px;border-radius:6px;background:#E7EDF7;overflow:hidden}
+.g-prog .track i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:.2s width}
+.g-prog .num{font-family:var(--serif);font-size:13px;color:var(--muted);white-space:nowrap}
+.g-line{margin:0;font-family:var(--serif);font-size:23px;line-height:1.9;color:var(--ink);letter-spacing:.2px}
+.g-seg{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;margin:2px 10px 14px 0;max-width:100%}
+.g-txt{border-bottom:2px dashed #B9C8DE;padding:0 3px;white-space:normal}
+.g-txt .w{cursor:pointer;border-radius:3px;transition:background .12s}
+.g-txt .w:hover{background:var(--blue-soft)}
+.g-bl{border:0;background:none;font-size:11.5px;color:var(--blue-ink);cursor:pointer;padding:2px 4px;margin-top:2px;border-radius:6px;line-height:1.4}
+.g-bl:hover{background:var(--soft)}
+.g-bl.done{color:var(--muted);font-size:12px;font-weight:600;cursor:default}
+.g-bl.done.ok{color:var(--right)}
+.g-bl.done.no{color:var(--wrong)}
+.g-seg.ok .g-txt{border-bottom-color:var(--right)}
+.g-seg.no .g-txt{border-bottom-color:var(--wrong)}
+.g-opts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.g-opts button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:5px 10px;font-size:12.5px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.g-opts button:hover{border-color:var(--accent);background:var(--soft)}
+.g-note{margin:10px 0 0;font-size:12px;color:var(--wrong)}
+.g-zh{margin:16px 0 0;padding:12px 14px;background:var(--soft);border-radius:10px;font-size:14px;color:var(--ink);line-height:1.7}
+.g-acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.g-score{font-family:var(--serif);font-size:14px;color:var(--muted);margin-left:auto;align-self:center}
+.g-done{text-align:center;padding:10px 0 4px}
+.g-done h3{margin:6px 0;font-family:var(--kai);font-weight:400;font-size:20px}
+.g-done .big{font-family:var(--serif);font-size:34px;color:var(--accent)}
+.g-done p{margin:4px 0;font-size:13px;color:var(--muted)}
+@media (max-width:640px){
+  .g-line{font-size:19px;line-height:1.85}
+  .g-seg{margin-right:8px}
+  .g-opts button{font-size:12px;padding:5px 9px}
+}
 </style>
 </head>
 <body>
@@ -525,6 +571,10 @@ button{font-family:inherit}
     <button data-act="tab" data-val="library">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
       <span class="nav">词库<span class="sub" data-sub="library"></span></span>
+    </button>
+    <button data-act="tab" data-val="grammar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 7h9M4 12h16M4 17h11"/><circle cx="18" cy="7" r="2"/></svg>
+      <span class="nav">语法<span class="sub" data-sub="grammar"></span></span>
     </button>
     <button data-act="tab" data-val="write">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 20h16"/><path d="M7 16.5L16 7.5l3.5 3.5L10.5 20H7z"/></svg>
@@ -923,7 +973,8 @@ button{font-family:inherit}
     modal: null,        // {type:'editor', eid:null} | {type:'batch'} | {type:'json'} | {type:'read'}
     focusAns: false,
     w: { q: '', sel: {}, noPh: {}, kind: 'story', len: 1, writing: false, draft: '', draftZh: '', generating: false, saving: false, pv: false },
-    wordCache: {}
+    wordCache: {},
+    g: { on: false, n: 10, i: 0, qs: [], qopts: null, ans: {}, open: -1, zh: false, right: 0, wrong: 0, done: false }
   };
 
   function pool(){
@@ -981,6 +1032,7 @@ button{font-family:inherit}
     var subs = {
       practice: '今日 ' + (l.right + l.wrong) + ' 题',
       library: store.entries.length + ' 个词条',
+      grammar: GRAMMAR.sentences.length + ' 句题库',
       write: store.reads.length ? store.reads.length + ' 篇短文' : '用词库造句',
       settings: '接口：' + (aiArk() ? '方舟' : (aiReady() ? '代理' : '公共'))
     };
@@ -3183,6 +3235,37 @@ button{font-family:inherit}
         save(); render();
         break;
 
+      /* ---- 语法练习 ---- */
+      case 'gstart':
+        gStart(S.g.n);
+        break;
+      case 'gcount':
+        if(S.g.on) break;
+        S.g.n = parseInt(val, 10) || 10; render();
+        break;
+      case 'gbl': {
+        var gbi = parseInt(el.dataset.idx, 10);
+        if(isNaN(gbi) || S.g.ans[gbi] != null) break;
+        S.g.open = (S.g.open === gbi) ? -1 : gbi;
+        render();
+        break;
+      }
+      case 'gopt':
+        gSelect(parseInt(el.dataset.idx, 10), val);
+        break;
+      case 'gzh':
+        S.g.zh = !S.g.zh; render();
+        break;
+      case 'gnext':
+        if(S.g.on) gNext();
+        break;
+      case 'gend':
+        S.g.on = false; render();
+        break;
+      case 'gword':
+        openWord(val, S.g.on && S.g.qs[S.g.i] ? S.g.qs[S.g.i].en : '');
+        break;
+
       /* ---- 写作 ---- */
       case 'wsel': {
         var wid = el.dataset.id;
@@ -3743,6 +3826,24 @@ button{font-family:inherit}
     var inAnswer = t && t.classList && (t.classList.contains('answer') || (t.getAttribute && t.getAttribute('data-si')));
     var inField = t && t.tagName && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
 
+    /* 语法练习：回车下一句，1–4 选标签 */
+    if(S.tab === 'grammar'){
+      if(S.g.on && S.g.open > -1 && /^[1-4]$/.test(ev.key)){
+        var go = (S.g.qopts || [])[S.g.open] || [];
+        var gv = go[parseInt(ev.key, 10) - 1];
+        if(gv){ ev.preventDefault(); gSelect(S.g.open, gv); }
+        return;
+      }
+      if(ev.key === 'Enter' && !ev.shiftKey && S.g.on){
+        var gqq = S.g.qs[S.g.i];
+        if(gqq && Object.keys(S.g.ans).length >= (gqq.seg || []).length){
+          ev.preventDefault(); gNext();
+        }
+        return;
+      }
+      return;
+    }
+
     if(ev.key === ' ' || ev.key === 'Spacebar' || ev.code === 'Space'){
       /* 单词书里常有带空格的短语，输入框里空格就是空格 */
       if(inField) return;
@@ -3791,12 +3892,179 @@ button{font-family:inherit}
   });
 
   /* =========================================================
+     9.5 语法练习 · 句子闯关
+     ========================================================= */
+  var GRAMMAR = {"app":"蓝天贝贝·语法练习","v":1,"generatedAt":"2026-12-01T13:09:06.944Z","labels":["主语","谓语","宾语","表语","定语","状语","补语","定语从句","宾语从句","状语从句","主语从句","表语从句","同位语从句","不定式短语","动名词短语","分词短语"],"sentences":[{"en":"The book that I bought yesterday is very interesting.","zh":"我昨天买的那本书非常有趣。","level":3,"seg":[{"t":"The book","a":"主语"},{"t":"that I bought yesterday","a":"定语从句"},{"t":"is","a":"谓语"},{"t":"very interesting","a":"表语"}]},{"en":"My brother works in a bank.","zh":"我哥哥在一家银行工作。","level":1,"seg":[{"t":"My brother","a":"主语"},{"t":"works","a":"谓语"},{"t":"in a bank","a":"状语"}]},{"en":"She bought a beautiful gift for me.","zh":"她给我买了一件漂亮的礼物。","level":1,"seg":[{"t":"She","a":"主语"},{"t":"bought","a":"谓语"},{"t":"a beautiful gift","a":"宾语"},{"t":"for me","a":"状语"}]},{"en":"What he said surprised everyone.","zh":"他说的话让所有人都很吃惊。","level":3,"seg":[{"t":"What he said","a":"主语从句"},{"t":"surprised","a":"谓语"},{"t":"everyone","a":"宾语"}]},{"en":"I don't know whether he will come.","zh":"我不知道他是否会来。","level":3,"seg":[{"t":"I","a":"主语"},{"t":"don't know","a":"谓语"},{"t":"whether he will come","a":"宾语从句"}]},{"en":"The reason why he was late is that he missed the bus.","zh":"他迟到的原因是他错过了公交车。","level":4,"seg":[{"t":"The reason","a":"主语"},{"t":"why he was late","a":"定语从句"},{"t":"is","a":"谓语"},{"t":"that he missed the bus","a":"表语从句"}]},{"en":"Walking in the rain, she felt very cold.","zh":"走在雨中，她觉得很冷。","level":4,"seg":[{"t":"Walking in the rain,","a":"分词短语"},{"t":"she","a":"主语"},{"t":"felt","a":"谓语"},{"t":"very cold","a":"表语"}]},{"en":"To finish the work on time is not easy.","zh":"按时完成这项工作并不容易。","level":4,"seg":[{"t":"To finish the work on time","a":"不定式短语"},{"t":"is","a":"谓语"},{"t":"not easy","a":"表语"}]},{"en":"The man standing at the door is my uncle.","zh":"站在门口的那个人是我叔叔。","level":3,"seg":[{"t":"The man","a":"主语"},{"t":"standing at the door","a":"分词短语"},{"t":"is","a":"谓语"},{"t":"my uncle","a":"表语"}]},{"en":"He runs so fast that nobody can catch him.","zh":"他跑得那么快，没人能追上他。","level":3,"seg":[{"t":"He","a":"主语"},{"t":"runs","a":"谓语"},{"t":"so fast","a":"状语"},{"t":"that nobody can catch him","a":"状语从句"}]},{"en":"Reading books every day helps you learn faster.","zh":"每天读书能帮你学得更快。","level":4,"seg":[{"t":"Reading books every day","a":"动名词短语"},{"t":"helps","a":"谓语"},{"t":"you","a":"宾语"},{"t":"learn faster","a":"补语"}]},{"en":"The teacher told us that the exam would be easy.","zh":"老师告诉我们考试会很简单。","level":3,"seg":[{"t":"The teacher","a":"主语"},{"t":"told","a":"谓语"},{"t":"us","a":"宾语"},{"t":"that the exam would be easy","a":"宾语从句"}]},{"en":"In the morning, the old man walks along the river.","zh":"早晨，那位老人沿着河边散步。","level":1,"seg":[{"t":"In the morning,","a":"状语"},{"t":"the old man","a":"主语"},{"t":"walks","a":"谓语"},{"t":"along the river","a":"状语"}]},{"en":"The city where I was born has changed a lot.","zh":"我出生的那座城市变化很大。","level":3,"seg":[{"t":"The city","a":"主语"},{"t":"where I was born","a":"定语从句"},{"t":"has changed","a":"谓语"},{"t":"a lot","a":"状语"}]},{"en":"It is important that we protect the environment.","zh":"我们保护环境很重要。","level":4,"seg":[{"t":"It","a":"主语"},{"t":"is","a":"谓语"},{"t":"important","a":"表语"},{"t":"that we protect the environment","a":"主语从句"}]},{"en":"I have a friend whose father is a doctor.","zh":"我有个朋友，他父亲是医生。","level":3,"seg":[{"t":"I","a":"主语"},{"t":"have","a":"谓语"},{"t":"a friend","a":"宾语"},{"t":"whose father is a doctor","a":"定语从句"}]},{"en":"She was so tired that she fell asleep at once.","zh":"她累得立刻就睡着了。","level":3,"seg":[{"t":"She","a":"主语"},{"t":"was","a":"谓语"},{"t":"so tired","a":"表语"},{"t":"that she fell asleep at once","a":"状语从句"}]},{"en":"The news that our team won the game excited us.","zh":"我们队赢了比赛的消息让我们很兴奋。","level":4,"seg":[{"t":"The news","a":"主语"},{"t":"that our team won the game","a":"同位语从句"},{"t":"excited","a":"谓语"},{"t":"us","a":"宾语"}]},{"en":"Having finished his homework, Tom went out to play.","zh":"做完作业后，汤姆出去玩了。","level":4,"seg":[{"t":"Having finished his homework,","a":"分词短语"},{"t":"Tom","a":"主语"},{"t":"went out","a":"谓语"},{"t":"to play","a":"不定式短语"}]},{"en":"The question is whether we should go on with the plan.","zh":"问题是我们是否应该继续这个计划。","level":4,"seg":[{"t":"The question","a":"主语"},{"t":"is","a":"谓语"},{"t":"whether we should go on with the plan","a":"表语从句"}]},{"en":"He didn't come to school because he was ill.","zh":"他因为生病没来上学。","level":2,"seg":[{"t":"He","a":"主语"},{"t":"didn't come to school","a":"谓语"},{"t":"because he was ill","a":"状语从句"}]},{"en":"My mother asked me to clean my room.","zh":"我妈妈让我打扫我的房间。","level":2,"seg":[{"t":"My mother","a":"主语"},{"t":"asked","a":"谓语"},{"t":"me","a":"宾语"},{"t":"to clean my room","a":"补语"}]},{"en":"The girl in red is my sister.","zh":"穿红衣服的女孩是我妹妹。","level":2,"seg":[{"t":"The girl","a":"主语"},{"t":"in red","a":"定语"},{"t":"is","a":"谓语"},{"t":"my sister","a":"表语"}]},{"en":"What surprised me most was his attitude.","zh":"最让我吃惊的是他的态度。","level":4,"seg":[{"t":"What surprised me most","a":"主语从句"},{"t":"was","a":"谓语"},{"t":"his attitude","a":"表语"}]},{"en":"He speaks English as fluently as a native speaker.","zh":"他英语说得像母语者一样流利。","level":3,"seg":[{"t":"He","a":"主语"},{"t":"speaks","a":"谓语"},{"t":"English","a":"宾语"},{"t":"as fluently as a native speaker","a":"状语"}]},{"en":"The film which we saw last night was boring.","zh":"我们昨晚看的那部电影很无聊。","level":2,"seg":[{"t":"The film","a":"主语"},{"t":"which we saw last night","a":"定语从句"},{"t":"was","a":"谓语"},{"t":"boring","a":"表语"}]},{"en":"We should keep our classroom clean.","zh":"我们应该保持教室干净。","level":2,"seg":[{"t":"We","a":"主语"},{"t":"should keep","a":"谓语"},{"t":"our classroom","a":"宾语"},{"t":"clean","a":"补语"}]},{"en":"If it rains tomorrow, we will stay at home.","zh":"如果明天下雨，我们就待在家里。","level":2,"seg":[{"t":"If it rains tomorrow,","a":"状语从句"},{"t":"we","a":"主语"},{"t":"will stay","a":"谓语"},{"t":"at home","a":"状语"}]},{"en":"He is the only person that I can trust.","zh":"他是我唯一能信任的人。","level":3,"seg":[{"t":"He","a":"主语"},{"t":"is","a":"谓语"},{"t":"the only person","a":"表语"},{"t":"that I can trust","a":"定语从句"}]},{"en":"The boy was praised for helping the old lady.","zh":"那个男孩因为帮助那位老太太而受到表扬。","level":2,"seg":[{"t":"The boy","a":"主语"},{"t":"was praised","a":"谓语"},{"t":"for helping the old lady","a":"状语"}]}],"readings":[{"id":"r01","title":"A Small Act of Kindness","titleZh":"一次小小的善举","level":2,"paras":[{"en":"I met an old man at the bus stop yesterday. He looked very worried.","zh":"昨天我在公交站遇到一位老人。他看起来很着急。","sents":[{"en":"I met an old man at the bus stop yesterday.","zh":"昨天我在公交站遇到一位老人。","level":2,"seg":[{"t":"I","a":"主语"},{"t":"met","a":"谓语"},{"t":"an old man","a":"宾语"},{"t":"at the bus stop","a":"状语"},{"t":"yesterday","a":"状语"}]},{"en":"He looked very worried.","zh":"他看起来很着急。","level":1,"seg":[{"t":"He","a":"主语"},{"t":"looked","a":"谓语"},{"t":"very worried","a":"表语"}]}]},{"en":"He told me that he had lost his wallet. I decided to help him.","zh":"他告诉我他的钱包丢了。我决定帮助他。","sents":[{"en":"He told me that he had lost his wallet.","zh":"他告诉我他的钱包丢了。","level":3,"seg":[{"t":"He","a":"主语"},{"t":"told","a":"谓语"},{"t":"me","a":"宾语"},{"t":"that he had lost his wallet","a":"宾语从句"}]},{"en":"I decided to help him.","zh":"我决定帮助他。","level":4,"seg":[{"t":"I","a":"主语"},{"t":"decided","a":"谓语"},{"t":"to help him","a":"宾语"}]}]},{"en":"We found the wallet under a bench. The old man was very happy.","zh":"我们在一条长椅下找到了钱包。那位老人非常高兴。","sents":[{"en":"We found the wallet under a bench.","zh":"我们在一条长椅下找到了钱包。","level":2,"seg":[{"t":"We","a":"主语"},{"t":"found","a":"谓语"},{"t":"the wallet","a":"宾语"},{"t":"under a bench","a":"状语"}]},{"en":"The old man was very happy.","zh":"那位老人非常高兴。","level":1,"seg":[{"t":"The old man","a":"主语"},{"t":"was","a":"谓语"},{"t":"very happy","a":"表语"}]}]},{"en":"He thanked me again and again. A small act of kindness can make a big difference.","zh":"他一遍又一遍地感谢我。一个小小的善举也能带来很大的改变。","sents":[{"en":"He thanked me again and again.","zh":"他一遍又一遍地感谢我。","level":2,"seg":[{"t":"He","a":"主语"},{"t":"thanked","a":"谓语"},{"t":"me","a":"宾语"},{"t":"again and again","a":"状语"}]},{"en":"A small act of kindness can make a big difference.","zh":"一个小小的善举也能带来很大的改变。","level":3,"seg":[{"t":"A small act of kindness","a":"主语"},{"t":"can make","a":"谓语"},{"t":"a big difference","a":"宾语"}]}]}]},{"id":"r02","title":"Learning to Cook","titleZh":"学着做饭","level":4,"paras":[{"en":"My father taught me to cook last year. At first, I thought it was very difficult.","zh":"去年我父亲教我做菜。一开始，我觉得这非常难。","sents":[{"en":"My father taught me to cook last year.","zh":"去年我父亲教我做菜。","level":2,"seg":[{"t":"My father","a":"主语"},{"t":"taught","a":"谓语"},{"t":"me","a":"宾语"},{"t":"to cook","a":"补语"},{"t":"last year","a":"状语"}]},{"en":"At first, I thought it was very difficult.","zh":"一开始，我觉得这非常难。","level":4,"seg":[{"t":"At first,","a":"状语"},{"t":"I","a":"主语"},{"t":"thought","a":"谓语"},{"t":"it was very difficult","a":"宾语从句"}]}]},{"en":"The first dish I made was a disaster. I put too much salt in the soup.","zh":"我做的第一道菜很失败。我在汤里放了太多盐。","sents":[{"en":"The first dish I made was a disaster.","zh":"我做的第一道菜很失败。","level":3,"seg":[{"t":"The first dish","a":"主语"},{"t":"I made","a":"定语从句"},{"t":"was","a":"谓语"},{"t":"a disaster","a":"表语"}]},{"en":"I put too much salt in the soup.","zh":"我在汤里放了太多盐。","level":2,"seg":[{"t":"I","a":"主语"},{"t":"put","a":"谓语"},{"t":"too much salt","a":"宾语"},{"t":"in the soup","a":"状语"}]}]},{"en":"My father laughed and told me not to give up. He showed me how to control the fire.","zh":"我父亲笑了，让我不要放弃。他教我怎样控制火候。","sents":[{"en":"My father laughed and told me not to give up.","zh":"我父亲笑了，让我不要放弃。","level":4,"seg":[{"t":"My father","a":"主语"},{"t":"laughed and told","a":"谓语"},{"t":"me","a":"宾语"},{"t":"not to give up","a":"补语"}]},{"en":"He showed me how to control the fire.","zh":"他教我怎样控制火候。","level":4,"seg":[{"t":"He","a":"主语"},{"t":"showed","a":"谓语"},{"t":"me","a":"宾语"},{"t":"how to control the fire","a":"宾语从句"}]}]},{"en":"Now I can cook several dishes for my family. Cooking at home is cheaper and healthier.","zh":"现在我能为家人做几道菜了。在家做饭更便宜也更健康。","sents":[{"en":"Now I can cook several dishes for my family.","zh":"现在我能为家人做几道菜了。","level":2,"seg":[{"t":"Now","a":"状语"},{"t":"I","a":"主语"},{"t":"can cook","a":"谓语"},{"t":"several dishes","a":"宾语"},{"t":"for my family","a":"状语"}]},{"en":"Cooking at home is cheaper and healthier.","zh":"在家做饭更便宜也更健康。","level":4,"seg":[{"t":"Cooking at home","a":"动名词短语"},{"t":"is","a":"谓语"},{"t":"cheaper and healthier","a":"表语"}]}]}]}]};
+
+  /* 干扰项同族池：先挑同一族里最容易混淆的标签，再补一个随机标签 */
+  var GCONF = {
+    '主语': ['宾语','状语','表语','主语从句'],
+    '谓语': ['表语','宾语','补语','状语'],
+    '宾语': ['主语','表语','补语','宾语从句'],
+    '表语': ['宾语','补语','定语','表语从句'],
+    '定语': ['状语','补语','定语从句','表语'],
+    '状语': ['定语','宾语','状语从句','补语'],
+    '补语': ['宾语','表语','定语','状语'],
+    '主语从句': ['宾语从句','定语从句','表语从句','主语'],
+    '宾语从句': ['主语从句','定语从句','状语从句','宾语'],
+    '表语从句': ['宾语从句','主语从句','同位语从句','表语'],
+    '定语从句': ['状语从句','同位语从句','宾语从句','定语'],
+    '状语从句': ['定语从句','宾语从句','状语','主语从句'],
+    '同位语从句': ['定语从句','宾语从句','表语从句','同位语'],
+    '不定式短语': ['动名词短语','分词短语','状语','主语'],
+    '动名词短语': ['不定式短语','分词短语','谓语','宾语'],
+    '分词短语': ['不定式短语','动名词短语','定语从句','状语']
+  };
+
+  function gAll(){
+    return (GRAMMAR && GRAMMAR.labels && GRAMMAR.labels.length) ? GRAMMAR.labels
+      : ['主语','谓语','宾语','表语','定语','状语','补语'];
+  }
+  function gShuffle(a){
+    a = (a || []).slice();
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function gOptSet(ans){
+    var all = gAll().slice();
+    if(all.indexOf(ans) < 0) all.push(ans);
+    var fam = (GCONF[ans] || []).filter(function(x){ return x !== ans && all.indexOf(x) > -1; });
+    var famS = gShuffle(fam), picks = [];
+    while(picks.length < 2 && famS.length) picks.push(famS.shift());
+    var rest = gShuffle(all.filter(function(x){ return x !== ans && picks.indexOf(x) < 0; }));
+    while(picks.length < 3 && rest.length) picks.push(rest.shift());
+    picks.push(ans);
+    return gShuffle(picks);
+  }
+  function gOptsFor(q){
+    var seg = (q && q.seg) || [];
+    return seg.map(function(s){ return gOptSet(s.a); });
+  }
+  function gStart(n){
+    var src = (GRAMMAR && GRAMMAR.sentences) ? GRAMMAR.sentences.slice() : [];
+    if(!src.length){ toast('语法题库是空的'); return; }
+    var pool = gShuffle(src).sort(function(a, b){ return (a.level || 1) - (b.level || 1); });
+    n = Math.max(1, parseInt(n, 10) || 10);
+    var qs = [];
+    for(var i = 0; i < n; i++) qs.push(pool[i % pool.length]);
+    S.g = { on: true, n: n, i: 0, qs: qs, qopts: gOptsFor(qs[0]), ans: {}, open: -1, zh: false, right: 0, wrong: 0, skip: 0, done: false };
+    if(n > pool.length) toast('题库共 ' + pool.length + ' 句，已循环出题');
+    render(); window.scrollTo(0, 0);
+  }
+  function gSelect(idx, val){
+    var G = S.g, q = G.qs[G.i];
+    if(!G.on || !q || !q.seg || !q.seg[idx]) return;
+    if(G.ans[idx] != null) return;
+    G.ans[idx] = val;
+    G.open = -1;
+    if(val === q.seg[idx].a) G.right++; else G.wrong++;
+    render();
+  }
+  function gNext(){
+    var G = S.g;
+    var q = G.qs[G.i];
+    if(q){
+      var answered = Object.keys(G.ans).length;
+      G.skip += Math.max(0, (q.seg || []).length - answered);
+    }
+    if(G.i + 1 >= G.qs.length){ G.i = G.qs.length; G.done = true; render(); window.scrollTo(0, 0); return; }
+    G.i++; G.ans = {}; G.open = -1; G.zh = false; G.qopts = gOptsFor(G.qs[G.i]);
+    render(); window.scrollTo(0, 0);
+  }
+  /* 句子里每个英文词都能点：查释义 / 收词库 */
+  function gWords(t){
+    var parts = String(t || '').split(/([A-Za-z][A-Za-z'’-]*)/);
+    return parts.map(function(p){
+      if(/^[A-Za-z][A-Za-z'’-]*$/.test(p) && p.length > 1){
+        return '<span class="w" data-act="gword" data-val="' + esc(p) + '">' + esc(p) + '</span>';
+      }
+      return esc(p);
+    }).join('');
+  }
+  function gHeroHTML(){
+    var n = (GRAMMAR && GRAMMAR.sentences) ? GRAMMAR.sentences.length : 0;
+    var cnt = [10, 20, 50, 100].map(function(k){
+      return '<button data-act="gcount" data-val="' + k + '" aria-pressed="' + (S.g.n === k) + '">' + k + ' 关</button>';
+    }).join('');
+    return '<div class="card g-hero">' +
+      '<h2>语法练习</h2>' +
+      '<p>一句话切成几段，每段下面一条横线。点横线弹出 4 个成分标签，只有一个是对的；选错立刻标红并给出正确答案。点句子里任意单词，可查释义并一键收进词库。</p>' +
+      '<div class="g-modes">' +
+        '<button class="g-mode" aria-pressed="true"><b>句子闯关</b><span>单句切成分，一句一关 · 现在可玩</span></button>' +
+        '<button class="g-mode" disabled><b>阅读识句</b><span>整篇阅读逐句成题 · 下一版</span></button>' +
+      '</div>' +
+      '<div class="g-count"><span class="lb">关卡数</span>' + cnt +
+        '<span class="lb" style="margin-left:auto">题库 ' + n + ' 句</span></div>' +
+      '<div class="g-acts"><button class="btn" data-act="gstart">开始闯关</button>' +
+        '<span class="g-score">回车推进 · 1–4 直接选标签</span></div>' +
+    '</div>';
+  }
+  function gQHTML(){
+    var G = S.g, q = G.qs[G.i];
+    if(!q) return gHeroHTML();
+    var opts = G.qopts || (G.qopts = gOptsFor(q));
+    var segs = (q.seg || []).map(function(s, idx){
+      var picked = G.ans[idx];
+      var cls = picked ? (picked === s.a ? 'ok' : 'no') : '';
+      var ctrl;
+      if(picked){
+        ctrl = '<span class="g-bl done ' + cls + '">' + esc(picked) + '</span>' +
+          (cls === 'no' ? '<span class="g-note">应选：' + esc(s.a) + '</span>' : '');
+      } else if(G.open === idx){
+        ctrl = '<span class="g-bl">选一个</span><div class="g-opts">' +
+          (opts[idx] || []).map(function(o, oi){
+            return '<button data-act="gopt" data-idx="' + idx + '" data-val="' + esc(o) + '"><i style="opacity:.45;font-style:normal;margin-right:3px">' + (oi + 1) + '</i>' + esc(o) + '</button>';
+          }).join('') + '</div>';
+      } else {
+        ctrl = '<button class="g-bl" data-act="gbl" data-idx="' + idx + '">选成分</button>';
+      }
+      return '<span class="g-seg ' + cls + '"><span class="g-txt">' + gWords(s.t) + '</span>' + ctrl + '</span>';
+    }).join('');
+    var total = (q.seg || []).length;
+    var answered = Object.keys(G.ans).length;
+    var done = answered >= total;
+    return '<div class="card">' +
+      '<div class="g-prog"><div class="track"><i style="width:' + Math.round(G.i / G.qs.length * 100) + '%"></i></div>' +
+        '<span class="num">第 ' + (G.i + 1) + ' / ' + G.qs.length + ' 关 · ' + answered + '/' + total + ' 段 · Lv' + (q.level || 1) + '</span></div>' +
+      '<p class="g-line">' + segs + '</p>' +
+      (G.zh ? '<p class="g-zh">' + esc(q.zh || '') + '</p>' : '') +
+      '<div class="g-acts">' +
+        '<button class="btn ghost" data-act="gzh">' + (G.zh ? '收起中文' : '看中文') + '</button>' +
+        '<button class="btn" data-act="gnext">' + (done ? '下一句（回车）' : '跳过这句') + '</button>' +
+        '<span class="g-score">本轮 对 ' + G.right + ' · 错 ' + G.wrong + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+  function gDoneHTML(){
+    var G = S.g, tot = G.right + G.wrong;
+    var rate = tot ? Math.round(G.right / tot * 100) : 0;
+    return '<div class="card g-done">' +
+      '<p>这一轮完成</p>' +
+      '<div class="big">' + rate + '%</div>' +
+      '<h3>对 ' + G.right + ' 处 · 错 ' + G.wrong + ' 处' + (G.skip ? ' · 跳过 ' + G.skip + ' 处' : '') + '</h3>' +
+      '<p>共 ' + G.qs.length + ' 关 · 用内置语法包出题</p>' +
+      '<div class="g-acts" style="justify-content:center;margin-top:16px">' +
+        '<button class="btn" data-act="gstart">再来一轮</button>' +
+        '<button class="btn ghost" data-act="gend">收工</button>' +
+      '</div>' +
+    '</div>';
+  }
+  function renderGrammar(){
+    var G = S.g;
+    $('#view').innerHTML = !G.on ? gHeroHTML() : (G.i >= G.qs.length ? gDoneHTML() : gQHTML());
+  }
+
+  /* =========================================================
      10. 渲染入口
      ========================================================= */
   function render(){
     renderTop();
     if(S.tab === 'practice') renderPractice();
     else if(S.tab === 'library') renderLibrary();
+    else if(S.tab === 'grammar') renderGrammar();
     else if(S.tab === 'write') renderWrite();
     else renderSettings();
     renderTabs();
