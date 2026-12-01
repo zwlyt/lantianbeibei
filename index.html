@@ -538,6 +538,22 @@ button{font-family:inherit}
 .g-done h3{margin:6px 0;font-family:var(--kai);font-weight:400;font-size:20px}
 .g-done .big{font-family:var(--serif);font-size:34px;color:var(--accent)}
 .g-done p{margin:4px 0;font-size:13px;color:var(--muted)}
+.g-para-card{margin-top:14px}
+.g-para-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.g-para-head h3{margin:0;font-family:var(--kai);font-weight:400;font-size:16px;letter-spacing:.5px;color:var(--accent)}
+.g-para{margin:0;font-family:var(--serif);font-size:17px;line-height:1.85;color:var(--ink)}
+.g-para .w{cursor:pointer;border-radius:3px}
+.g-para .w:hover{background:var(--blue-soft)}
+.g-para-zh{margin:8px 0 0;padding:10px 12px;background:#F4F7FC;border-radius:9px;font-size:13.5px;color:var(--muted);line-height:1.7}
+.g-sents{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.g-sent{padding:8px 0 10px}
+.g-sent + .g-sent{border-top:1px solid #F1F5FA}
+.g-sent-tag{display:inline-block;font-size:11px;color:var(--muted);background:#F2F6FC;border-radius:6px;padding:1px 7px;margin-bottom:6px}
+.g-line.sm{font-size:19px;line-height:1.8}
+.g-zh.sm{margin:8px 0 0;padding:9px 12px;background:var(--soft);border-radius:8px;font-size:13px;line-height:1.7}
+.g-rednote{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.g-rtitle{margin:8px 0 2px;font-family:var(--serif);font-weight:400;font-size:22px;letter-spacing:.2px}
+.g-rzh{margin:0;font-size:13px;color:var(--muted)}
 @media (max-width:640px){
   .g-line{font-size:19px;line-height:1.85}
   .g-seg{margin-right:8px}
@@ -974,7 +990,8 @@ button{font-family:inherit}
     focusAns: false,
     w: { q: '', sel: {}, noPh: {}, kind: 'story', len: 1, writing: false, draft: '', draftZh: '', generating: false, saving: false, pv: false },
     wordCache: {},
-    g: { on: false, n: 10, i: 0, qs: [], qopts: null, ans: {}, open: -1, zh: false, right: 0, wrong: 0, done: false }
+    g: { on: false, mode: 'sent', n: 10, i: 0, qs: [], qopts: null, ans: {}, open: -1, zh: false, right: 0, wrong: 0, skip: 0, done: false,
+         r: null, ritems: [], ropts: [], rans: {}, ropen: '', rzh: {} }
   };
 
   function pool(){
@@ -3237,7 +3254,11 @@ button{font-family:inherit}
 
       /* ---- 语法练习 ---- */
       case 'gstart':
-        gStart(S.g.n);
+        if(S.g.mode === 'read') gStartRead(); else gStart(S.g.n);
+        break;
+      case 'gmode':
+        if(val === S.g.mode) break;
+        gIdle(val); render();
         break;
       case 'gcount':
         if(S.g.on) break;
@@ -3253,6 +3274,23 @@ button{font-family:inherit}
       case 'gopt':
         gSelect(parseInt(el.dataset.idx, 10), val);
         break;
+      case 'rbl': {
+        var rgi = parseInt(el.dataset.gi, 10), rsi = parseInt(el.dataset.si, 10);
+        var rkey = rgi + ':' + rsi;
+        if(S.g.rans[rkey] != null) break;
+        S.g.ropen = (S.g.ropen === rkey) ? '' : rkey;
+        render();
+        break;
+      }
+      case 'ropt':
+        gRSelect(parseInt(el.dataset.gi, 10), parseInt(el.dataset.si, 10), val);
+        break;
+      case 'grzh': {
+        var gpi = parseInt(el.dataset.pi, 10);
+        S.g.rzh[gpi] = !S.g.rzh[gpi];
+        render();
+        break;
+      }
       case 'gzh':
         S.g.zh = !S.g.zh; render();
         break;
@@ -3828,6 +3866,21 @@ button{font-family:inherit}
 
     /* 语法练习：回车下一句，1–4 选标签 */
     if(S.tab === 'grammar'){
+      if(S.g.on && S.g.mode === 'read'){
+        if(/^[1-4]$/.test(ev.key) && S.g.ropen){
+          var rparts = String(S.g.ropen).split(':');
+          var rgi2 = parseInt(rparts[0], 10), rsi2 = parseInt(rparts[1], 10);
+          var ro = (S.g.ropts[rgi2] || [])[rsi2] || [];
+          var rv = ro[parseInt(ev.key, 10) - 1];
+          if(rv){ ev.preventDefault(); gRSelect(rgi2, rsi2, rv); }
+          return;
+        }
+        if(ev.key === 'Enter' && !ev.shiftKey){
+          ev.preventDefault();
+          if(S.g.ropen){ S.g.ropen = ''; render(); }
+        }
+        return;
+      }
       if(S.g.on && S.g.open > -1 && /^[1-4]$/.test(ev.key)){
         var go = (S.g.qopts || [])[S.g.open] || [];
         var gv = go[parseInt(ev.key, 10) - 1];
@@ -3975,17 +4028,19 @@ button{font-family:inherit}
     render(); window.scrollTo(0, 0);
   }
   /* 句子里每个英文词都能点：查释义 / 收词库 */
-  function gWords(t){
+  function gWords(t, ctx){
     var parts = String(t || '').split(/([A-Za-z][A-Za-z'’-]*)/);
     return parts.map(function(p){
       if(/^[A-Za-z][A-Za-z'’-]*$/.test(p) && p.length > 1){
-        return '<span class="w" data-act="gword" data-val="' + esc(p) + '">' + esc(p) + '</span>';
+        return '<span class="w" data-act="gword" data-en="' + esc(ctx || '') + '" data-val="' + esc(p) + '">' + esc(p) + '</span>';
       }
       return esc(p);
     }).join('');
   }
   function gHeroHTML(){
     var n = (GRAMMAR && GRAMMAR.sentences) ? GRAMMAR.sentences.length : 0;
+    var nr = (GRAMMAR && GRAMMAR.readings) ? GRAMMAR.readings.length : 0;
+    var isRead = S.g.mode === 'read';
     var cnt = [10, 20, 50, 100].map(function(k){
       return '<button data-act="gcount" data-val="' + k + '" aria-pressed="' + (S.g.n === k) + '">' + k + ' 关</button>';
     }).join('');
@@ -3993,13 +4048,16 @@ button{font-family:inherit}
       '<h2>语法练习</h2>' +
       '<p>一句话切成几段，每段下面一条横线。点横线弹出 4 个成分标签，只有一个是对的；选错立刻标红并给出正确答案。点句子里任意单词，可查释义并一键收进词库。</p>' +
       '<div class="g-modes">' +
-        '<button class="g-mode" aria-pressed="true"><b>句子闯关</b><span>单句切成分，一句一关 · 现在可玩</span></button>' +
-        '<button class="g-mode" disabled><b>阅读识句</b><span>整篇阅读逐句成题 · 下一版</span></button>' +
+        '<button class="g-mode" data-act="gmode" data-val="sent" aria-pressed="' + (!isRead) + '"><b>句子闯关</b><span>单句切成分，一句一关 · 题库 ' + n + ' 句</span></button>' +
+        '<button class="g-mode" data-act="gmode" data-val="read" aria-pressed="' + isRead + '"><b>阅读识句</b><span>一次一篇，整篇逐句拆成分 · 共 ' + nr + ' 篇</span></button>' +
       '</div>' +
-      '<div class="g-count"><span class="lb">关卡数</span>' + cnt +
-        '<span class="lb" style="margin-left:auto">题库 ' + n + ' 句</span></div>' +
-      '<div class="g-acts"><button class="btn" data-act="gstart">开始闯关</button>' +
-        '<span class="g-score">回车推进 · 1–4 直接选标签</span></div>' +
+      (isRead
+        ? '<div class="g-count"><span class="lb">一次只出一篇，读完整篇逐句标注</span>' +
+            '<span class="lb" style="margin-left:auto">阅读 ' + nr + ' 篇</span></div>'
+        : '<div class="g-count"><span class="lb">关卡数</span>' + cnt +
+            '<span class="lb" style="margin-left:auto">题库 ' + n + ' 句</span></div>') +
+      '<div class="g-acts"><button class="btn" data-act="gstart">' + (isRead ? '开始阅读' : '开始闯关') + '</button>' +
+        '<span class="g-score">' + (isRead ? '每篇 4 段，逐句点横线选成分' : '回车推进 · 1–4 直接选标签') + '</span></div>' +
     '</div>';
   }
   function gQHTML(){
@@ -4021,7 +4079,7 @@ button{font-family:inherit}
       } else {
         ctrl = '<button class="g-bl" data-act="gbl" data-idx="' + idx + '">选成分</button>';
       }
-      return '<span class="g-seg ' + cls + '"><span class="g-txt">' + gWords(s.t) + '</span>' + ctrl + '</span>';
+      return '<span class="g-seg ' + cls + '"><span class="g-txt">' + gWords(s.t, q.en) + '</span>' + ctrl + '</span>';
     }).join('');
     var total = (q.seg || []).length;
     var answered = Object.keys(G.ans).length;
@@ -4052,9 +4110,104 @@ button{font-family:inherit}
       '</div>' +
     '</div>';
   }
+  function gIdle(mode){
+    var n = (S.g && S.g.n) || 10;
+    S.g = { on: false, mode: mode || 'sent', n: n, i: 0, qs: [], qopts: null, ans: {}, open: -1, zh: false,
+      right: 0, wrong: 0, skip: 0, done: false,
+      r: null, ritems: [], ropts: [], rans: {}, ropen: '', rzh: {} };
+  }
+  function gStartRead(){
+    var rs = ((GRAMMAR && GRAMMAR.readings) || []).slice();
+    if(!rs.length){ toast('阅读题库是空的'); return; }
+    if(rs.length > 1 && S.g.r) rs = rs.filter(function(x){ return x.id !== S.g.r.id; });
+    var pick = rs[Math.floor(Math.random() * rs.length)];
+    var items = [];
+    (pick.paras || []).forEach(function(p, pi){
+      (p.sents || []).forEach(function(s, si){ items.push({ pi: pi, si: si, en: s.en, zh: s.zh, seg: s.seg }); });
+    });
+    S.g = { on: true, mode: 'read', n: 0, i: 0, qs: [], qopts: null, ans: {}, open: -1, zh: false,
+      right: 0, wrong: 0, skip: 0, done: false,
+      r: pick, ritems: items, ropts: items.map(function(it){ return gOptsFor(it); }),
+      rans: {}, ropen: '', rzh: {} };
+    render(); window.scrollTo(0, 0);
+  }
+  function gRSelect(gi, si, val){
+    var G = S.g, it = (G.ritems || [])[gi];
+    if(!G.on || !it || !it.seg || !it.seg[si]) return;
+    var key = gi + ':' + si;
+    if(G.rans[key] != null) return;
+    G.rans[key] = val;
+    G.ropen = '';
+    if(val === it.seg[si].a) G.right++; else G.wrong++;
+    render();
+  }
+  function gReadHTML(){
+    var G = S.g, r = G.r || {};
+    var total = 0;
+    (G.ritems || []).forEach(function(it){ total += (it.seg || []).length; });
+    var answered = Object.keys(G.rans || {}).length;
+    var gi = 0;
+    var cards = (r.paras || []).map(function(p, pi){
+      var zhOn = !!(G.rzh || {})[pi];
+      var rows = (p.sents || []).map(function(s){
+        var idx = gi++;
+        var segs = (s.seg || []).map(function(sg, si){
+          var key = idx + ':' + si;
+          var picked = G.rans[key];
+          var cls = picked ? (picked === sg.a ? 'ok' : 'no') : '';
+          var ctrl;
+          if(picked){
+            ctrl = '<span class="g-bl done ' + cls + '">' + esc(picked) + '</span>' +
+              (cls === 'no' ? '<span class="g-note">应选：' + esc(sg.a) + '</span>' : '');
+          } else if(G.ropen === key){
+            var olist = (G.ropts[idx] || [])[si] || [];
+            ctrl = '<span class="g-bl">选一个</span><div class="g-opts">' + olist.map(function(o, oi){
+              return '<button data-act="ropt" data-gi="' + idx + '" data-si="' + si + '" data-val="' + esc(o) + '">' +
+                '<i style="opacity:.45;font-style:normal;margin-right:3px">' + (oi + 1) + '</i>' + esc(o) + '</button>';
+            }).join('') + '</div>';
+          } else {
+            ctrl = '<button class="g-bl" data-act="rbl" data-gi="' + idx + '" data-si="' + si + '">选成分</button>';
+          }
+          return '<span class="g-seg ' + cls + '"><span class="g-txt">' + gWords(sg.t, s.en) + '</span>' + ctrl + '</span>';
+        }).join('');
+        return '<div class="g-sent"><span class="g-sent-tag">句 ' + (idx + 1) + '</span>' +
+          '<p class="g-line sm">' + segs + '</p>' +
+          (zhOn ? '<p class="g-zh sm">' + esc(s.zh || '') + '</p>' : '') +
+        '</div>';
+      }).join('');
+      return '<div class="card g-para-card">' +
+        '<div class="g-para-head"><h3>第 ' + (pi + 1) + ' 段</h3>' +
+          '<button class="mini" data-act="grzh" data-pi="' + pi + '">' + (zhOn ? '收起中文' : '看中文') + '</button></div>' +
+        '<p class="g-para">' + gWords(p.en, p.en) + '</p>' +
+        (zhOn ? '<p class="g-para-zh">' + esc(p.zh || '') + '</p>' : '') +
+        '<div class="g-sents">' + rows + '</div>' +
+      '</div>';
+    }).join('');
+    var head = '<div class="card">' +
+      '<div class="g-prog"><div class="track"><i style="width:' + Math.round(answered / (total || 1) * 100) + '%"></i></div>' +
+        '<span class="num">已答 ' + answered + '/' + total + ' · 对 ' + G.right + ' · 错 ' + G.wrong + '</span></div>' +
+      '<h2 class="g-rtitle">' + esc(r.title || '阅读') + '</h2>' +
+      '<p class="g-rzh">' + esc(r.titleZh || '') + ' · Lv' + (r.level || 1) + '</p>' +
+      '<div class="g-acts" style="margin-top:12px">' +
+        '<button class="btn ghost" data-act="gstart">换一篇</button>' +
+        '<button class="btn ghost" data-act="gend">退出</button>' +
+      '</div>' +
+    '</div>';
+    var doneHTML = (total && answered >= total)
+      ? '<div class="card g-done" style="margin-top:14px">' +
+          '<p>这篇读完了</p>' +
+          '<div class="big">' + Math.round(G.right / ((G.right + G.wrong) || 1) * 100) + '%</div>' +
+          '<h3>对 ' + G.right + ' 处 · 错 ' + G.wrong + ' 处</h3>' +
+          '<div class="g-acts" style="justify-content:center;margin-top:14px"><button class="btn" data-act="gstart">换一篇</button></div>' +
+        '</div>'
+      : '';
+    return head + cards + doneHTML;
+  }
   function renderGrammar(){
     var G = S.g;
-    $('#view').innerHTML = !G.on ? gHeroHTML() : (G.i >= G.qs.length ? gDoneHTML() : gQHTML());
+    if(!G.on){ $('#view').innerHTML = gHeroHTML(); return; }
+    if(G.mode === 'read'){ $('#view').innerHTML = gReadHTML(); return; }
+    $('#view').innerHTML = G.i >= G.qs.length ? gDoneHTML() : gQHTML();
   }
 
   /* =========================================================
