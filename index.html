@@ -1651,6 +1651,7 @@ button{font-family:inherit}
       tidyTop = '<div class="tidytop">' +
         '<span class="cnt">已选 <b>' + nPick + '</b> 个</span>' +
         '<button class="mini" data-act="tidyAll">全选本屏 ' + libListData().length + '</button>' +
+        '<button class="mini" data-act="tidyNone">全选未归 ' + libListData().filter(function(x){ return !x.unit; }).length + '</button>' +
         '<button class="mini" data-act="tidyInv">反选</button>' +
         '<button class="mini" data-act="tidyClear">清空</button>' +
         (curU ? '<span class="sepa"></span><button class="mini" data-act="unitRename">重命名「' + esc(curU.name) + '」</button>' +
@@ -2070,20 +2071,25 @@ button{font-family:inherit}
   }
 
   function mergeEntries(list, unitMap){
-    var added = 0, skipped = 0;
+    var added = 0, skipped = 0, linked = 0;
     list.forEach(function(o){
       var en = String(o.en == null ? '' : o.en).trim();
       var zh = String(o.zh == null ? '' : o.zh).trim();
       var n = normalizeEntry(o);
       zh = n.zh;
       if(!en || !zh){ skipped++; return; }
-      var dup = store.entries.some(function(e){ return norm(e.en) === norm(en) && norm(e.zh) === norm(zh); });
-      if(dup){ skipped++; return; }
       var uid2 = '';
       if(unitMap && o.unit){
         uid2 = unitMap[String(o.unit)] || '';
         /* 备份里只写了单元名的情况 */
         if(!uid2) uid2 = unitMap['name:' + String(o.unit)] || '';
+      }
+      var dup = null;
+      store.entries.some(function(e){ if(norm(e.en) === norm(en) && norm(e.zh) === norm(zh)){ dup = e; return true; } return false; });
+      if(dup){
+        /* 词条已经在库里：只把它的单元补上（之前导过、当时没归类的词就靠这一步补回来） */
+        if(uid2 && !dup.unit){ dup.unit = uid2; linked++; }
+        skipped++; return;
       }
       store.entries.push({
         id: uid(), en: en, zh: n.zh, pos: n.pos, senses: n.senses, unit: uid2,
@@ -2093,7 +2099,7 @@ button{font-family:inherit}
       added++;
     });
     save();
-    return { added: added, skipped: skipped };
+    return { added: added, skipped: skipped, linked: linked };
   }
 
   /* 备份里带的单元：按名字并入（本机已有同名就直接复用），返回 旧id → 本机id 的映射 */
@@ -2112,6 +2118,25 @@ button{font-family:inherit}
       map['name:' + nm] = id;
     });
     return { map: map, added: added };
+  }
+
+  /* 老备份没带单元名字，但词条里还留着单元 id：按 id 把同一批词聚回来，自动起名「导入单元 N」 */
+  function inferUnits(arr, map){
+    var ids = [], cnt = {};
+    (arr || []).forEach(function(o){
+      var k = String(o && o.unit || '');
+      if(!k || map[k]) return;
+      if(cnt[k] === undefined){ cnt[k] = 0; ids.push(k); }
+      cnt[k]++;
+    });
+    ids.sort(function(a, b){ return cnt[b] - cnt[a]; });
+    ids.forEach(function(k, i){
+      var base = '导入单元 ' + (i + 1), nm = base, n = 2;
+      while(unitFindByName(nm)){ nm = base + '·' + n; n++; }
+      var id = newUnit(nm);
+      if(id) map[k] = id;
+    });
+    return ids.length;
   }
 
   /* =========================================================
@@ -3299,6 +3324,11 @@ button{font-family:inherit}
         S.pickLast = '';
         renderLibrary();
         break;
+      case 'tidyNone':
+        libListData().forEach(function(x){ if(!x.unit) S.pick[x.id] = true; });
+        S.pickLast = '';
+        renderLibrary();
+        break;
       case 'tidyInv':
         libListData().forEach(function(x){
           if(S.pick[x.id]) delete S.pick[x.id]; else S.pick[x.id] = true;
@@ -3668,11 +3698,14 @@ button{font-family:inherit}
         try{ data = JSON.parse(raw); }catch(e){ toast('这段不是合法的备份内容'); break; }
         var arr = Array.isArray(data) ? data : (data && Array.isArray(data.entries) ? data.entries : null);
         if(!arr){ toast('备份里没找到词条'); break; }
-        var um = data.units ? mergeUnits(data.units) : { map: {}, added: 0 };
+        var um = mergeUnits(data.units);
+        var inf = inferUnits(arr, um.map);
         var r = mergeEntries(arr, um.map);
         if(data.reads) mergeReads(data.reads);
         S.modal = null; render(); renderModal();
-        toast('恢复 ' + r.added + ' 条' + (um.added ? '，新建 ' + um.added + ' 个单元' : '') + (r.skipped ? '，跳过 ' + r.skipped + ' 条' : ''));
+        var uTot = um.added + inf;
+        toast('恢复 ' + r.added + ' 条' + (uTot ? '，新建 ' + uTot + ' 个单元' : '') +
+          (r.linked ? '，' + r.linked + ' 条补上归类' : '') + (r.skipped ? '，已存在 ' + r.skipped + ' 条' : ''));
         break;
       }
       case 'clearAll': {
@@ -3743,11 +3776,14 @@ button{font-family:inherit}
         var data = JSON.parse(String(reader.result));
         var arr = Array.isArray(data) ? data : (data && Array.isArray(data.entries) ? data.entries : null);
         if(!arr){ toast('文件里没找到词条'); return; }
-        var um = data.units ? mergeUnits(data.units) : { map: {}, added: 0 };
+        var um = mergeUnits(data.units);
+        var inf = inferUnits(arr, um.map);
         var r = mergeEntries(arr, um.map);
         if(data.reads) mergeReads(data.reads);
         render();
-        toast('恢复 ' + r.added + ' 条' + (um.added ? '，新建 ' + um.added + ' 个单元' : '') + (r.skipped ? '，跳过 ' + r.skipped + ' 条' : ''));
+        var uTot = um.added + inf;
+        toast('恢复 ' + r.added + ' 条' + (uTot ? '，新建 ' + uTot + ' 个单元' : '') +
+          (r.linked ? '，' + r.linked + ' 条补上归类' : '') + (r.skipped ? '，已存在 ' + r.skipped + ' 条' : ''));
       }catch(e){ toast('文件读取失败，格式不对'); }
     };
     reader.readAsText(f, 'utf-8');
