@@ -1830,7 +1830,7 @@ button{font-family:inherit}
           '<button class="btn ghost danger" data-act="clearAll">清空全部词条</button>' +
         '</div>' +
       '</div>' +
-      '<p class="note">练习记录（对错次数、错题标记、今日正确率）也一并保存在本机。导出的 json 里包含词条与记录，可以直接换设备继续用。</p>';
+      '<p class="note">备份的 json 里包含词条、单元归类、练习记录与错题标记。换手机后导入这一份，单元分组会按名字一起还原。</p>';
     bindAIInputs();
     bindWxInput();
   }
@@ -2069,7 +2069,7 @@ button{font-family:inherit}
     }
   }
 
-  function mergeEntries(list){
+  function mergeEntries(list, unitMap){
     var added = 0, skipped = 0;
     list.forEach(function(o){
       var en = String(o.en == null ? '' : o.en).trim();
@@ -2079,8 +2079,14 @@ button{font-family:inherit}
       if(!en || !zh){ skipped++; return; }
       var dup = store.entries.some(function(e){ return norm(e.en) === norm(en) && norm(e.zh) === norm(zh); });
       if(dup){ skipped++; return; }
+      var uid2 = '';
+      if(unitMap && o.unit){
+        uid2 = unitMap[String(o.unit)] || '';
+        /* 备份里只写了单元名的情况 */
+        if(!uid2) uid2 = unitMap['name:' + String(o.unit)] || '';
+      }
       store.entries.push({
-        id: uid(), en: en, zh: n.zh, pos: n.pos, senses: n.senses,
+        id: uid(), en: en, zh: n.zh, pos: n.pos, senses: n.senses, unit: uid2,
         r: o.r || 0, w: o.w || 0, streak: o.streak || 0,
         lastWrong: !!o.lastWrong, added: o.added || Date.now()
       });
@@ -2088,6 +2094,24 @@ button{font-family:inherit}
     });
     save();
     return { added: added, skipped: skipped };
+  }
+
+  /* 备份里带的单元：按名字并入（本机已有同名就直接复用），返回 旧id → 本机id 的映射 */
+  function mergeUnits(list){
+    var map = {}, added = 0;
+    if(!Array.isArray(list)) return { map: map, added: added };
+    list.forEach(function(u){
+      if(!u) return;
+      var nm = String(u.name == null ? '' : u.name).trim();
+      if(!nm) return;
+      var had = !!unitFindByName(nm);
+      var id = newUnit(nm);
+      if(!id) return;
+      if(!had) added++;
+      if(u.id) map[String(u.id)] = id;
+      map['name:' + nm] = id;
+    });
+    return { map: map, added: added };
   }
 
   /* =========================================================
@@ -2485,8 +2509,8 @@ button{font-family:inherit}
   }
 
   function dumpJSON(){
-    return JSON.stringify({ app: '蓝天贝贝', v: 1, exportedAt: new Date().toISOString(),
-      settings: store.settings, log: store.log, entries: store.entries, reads: store.reads }, null, 2);
+    return JSON.stringify({ app: '蓝天贝贝', v: 2, exportedAt: new Date().toISOString(),
+      settings: store.settings, log: store.log, units: store.units, entries: store.entries, reads: store.reads }, null, 2);
   }
 
   /* =========================================================
@@ -3644,10 +3668,11 @@ button{font-family:inherit}
         try{ data = JSON.parse(raw); }catch(e){ toast('这段不是合法的备份内容'); break; }
         var arr = Array.isArray(data) ? data : (data && Array.isArray(data.entries) ? data.entries : null);
         if(!arr){ toast('备份里没找到词条'); break; }
-        var r = mergeEntries(arr);
+        var um = data.units ? mergeUnits(data.units) : { map: {}, added: 0 };
+        var r = mergeEntries(arr, um.map);
         if(data.reads) mergeReads(data.reads);
         S.modal = null; render(); renderModal();
-        toast('恢复 ' + r.added + ' 条' + (r.skipped ? '，跳过 ' + r.skipped + ' 条' : ''));
+        toast('恢复 ' + r.added + ' 条' + (um.added ? '，新建 ' + um.added + ' 个单元' : '') + (r.skipped ? '，跳过 ' + r.skipped + ' 条' : ''));
         break;
       }
       case 'clearAll': {
@@ -3718,10 +3743,11 @@ button{font-family:inherit}
         var data = JSON.parse(String(reader.result));
         var arr = Array.isArray(data) ? data : (data && Array.isArray(data.entries) ? data.entries : null);
         if(!arr){ toast('文件里没找到词条'); return; }
-        var r = mergeEntries(arr);
+        var um = data.units ? mergeUnits(data.units) : { map: {}, added: 0 };
+        var r = mergeEntries(arr, um.map);
         if(data.reads) mergeReads(data.reads);
         render();
-        toast('恢复 ' + r.added + ' 条' + (r.skipped ? '，跳过 ' + r.skipped + ' 条' : ''));
+        toast('恢复 ' + r.added + ' 条' + (um.added ? '，新建 ' + um.added + ' 个单元' : '') + (r.skipped ? '，跳过 ' + r.skipped + ' 条' : ''));
       }catch(e){ toast('文件读取失败，格式不对'); }
     };
     reader.readAsText(f, 'utf-8');
